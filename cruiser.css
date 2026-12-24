@@ -1,0 +1,417 @@
+/* Chaos Cruiser — Echtzeit-Wasteland "Doomsday Radio" (HUD + 3D-Buehne) */
+
+.cruiser-intro {
+  margin: 0 0 14px;
+  color: #91a69b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.cruiser-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(10, 20, 16, 0.7);
+}
+
+#cruiser-weather,
+#cruiser-laser,
+#cruiser-score,
+#cruiser-dumps {
+  font-size: 13px;
+  color: #c8d8ce;
+}
+
+#cruiser-weather {
+  font-weight: 700;
+}
+
+#cruiser-weather[data-weather="clear"] { color: #c8d8ce; }
+#cruiser-weather[data-weather="sandstorm"] { color: #d9b44a; }
+#cruiser-weather[data-weather="acid"] { color: #7fbf3f; }
+#cruiser-weather[data-weather="fog"] { color: #9fb4c7; }
+#cruiser-weather[data-weather="strahlung"] { color: #39ff6a; }
+
+#cruiser-laser[data-phase="idle"] { color: #8fae9f; }
+#cruiser-laser[data-phase="warning"] {
+  color: #ff9a8a;
+  font-weight: 700;
+  animation: cruiser-laser-blink 0.5s steps(2) infinite;
+}
+#cruiser-laser[data-phase="firing"] {
+  color: #ff5533;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+@keyframes cruiser-laser-blink {
+  50% { opacity: 0.35; }
+}
+
+#cruiser-score {
+  color: #f6c85f;
+  font-weight: 700;
+}
+
+#cruiser-message {
+  width: 100%;
+  color: #ffb4a2;
+  font-size: 13px;
+}
+
+/* 3D-Buehne */
+.cruiser-stage-wrap {
+  position: relative;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 30%, #0d1a14 0%, #050d0a 70%);
+}
+
+#cruiser-stage {
+  height: auto;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+}
+
+.cruiser-3d-canvas {
+  display: block;
+}
+
+/* Auto-Karten */
+.cruiser-car-status {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.cruiser-car-card {
+  padding: 8px 10px;
+  border-left: 3px solid #2c443a;
+  border-radius: 10px;
+  background: linear-gradient(160deg, rgba(12, 24, 20, 0.96), rgba(6, 12, 10, 0.98));
+  display: grid;
+  gap: 5px;
+  align-content: start;
+}
+
+.cruiser-car-card[data-status="out"] { border-left-color: #3d5a4c; }
+.cruiser-car-card[data-status="returning"] { border-left-color: #f6c85f; }
+.cruiser-car-card[data-status="broken"] { border-left-color: #ff9a8a; }
+.cruiser-car-card[data-status="destroyed"] { border-left-color: #ff5533; opacity: 0.75; }
+.cruiser-car-card[data-deadline-low="true"] { border-left-color: #ff9a8a; }
+
+.cruiser-car-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cruiser-car-name {
+  font-weight: 700;
+  color: #edf5f0;
+  font-size: 14px;
+}
+
+.cruiser-car-state {
+  font-size: 11px;
+  color: #8fae9f;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.cruiser-car-card[data-status="returning"] .cruiser-car-state { color: #f6c85f; }
+.cruiser-car-card[data-status="broken"] .cruiser-car-state { color: #ff9a8a; }
+.cruiser-car-card[data-status="destroyed"] .cruiser-car-state { color: #ff5533; }
+
+.cruiser-car-meta {
+  font-size: 10.5px;
+  color: #91a69b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cruiser-car-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.cruiser-car-stat {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cruiser-car-stat-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.cruiser-car-stat-label {
+  color: #8fae9f;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.cruiser-car-stat-value {
+  color: #c8d8ce;
+  font-size: 10px;
+  min-width: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cruiser-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.cruiser-bar-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  transition: width 0.25s linear;
+}
+
+.cruiser-cargo-bar .cruiser-bar-fill { background: linear-gradient(90deg, #6fa84a, #c5f277); }
+.cruiser-damage-bar .cruiser-bar-fill { background: linear-gradient(90deg, #a8632f, #ff9a8a); }
+.cruiser-deadline-bar .cruiser-bar-fill { background: linear-gradient(90deg, #3d7a8c, #8fd8ff); }
+.cruiser-car-card[data-deadline-low="true"] .cruiser-deadline-bar .cruiser-bar-fill {
+  background: linear-gradient(90deg, #a83a2f, #ff5533);
+}
+.cruiser-progress-bar .cruiser-bar-fill { background: linear-gradient(90deg, #8a6d3a, #f6c85f); }
+
+.cruiser-car-progress {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.cruiser-car-progress-label { color: #f6c85f; }
+
+/* Sub-Tabs: Flotte / Log */
+.cruiser-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 8px;
+}
+
+.cruiser-tab {
+  padding: 4px 14px;
+  border: 1px solid rgba(197, 242, 119, 0.25);
+  border-radius: 999px;
+  color: #8fae9f;
+  background: rgba(10, 20, 16, 0.8);
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.cruiser-tab:hover {
+  color: #e6f5d8;
+  border-color: rgba(197, 242, 119, 0.5);
+}
+
+.cruiser-tab[aria-selected="true"] {
+  border-color: #c5f277;
+  color: #10200c;
+  background: linear-gradient(180deg, #d8fa9a, #c5f277);
+  font-weight: 700;
+  box-shadow: 0 0 12px rgba(197, 242, 119, 0.35);
+}
+
+.cruiser-panel {
+  margin-bottom: 10px;
+}
+
+/* Feed */
+.cruiser-feed {
+  list-style: none;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(10, 20, 16, 0.7);
+  display: grid;
+  gap: 4px;
+  max-height: 320px;
+  overflow-y: auto;
+  font-size: 12px;
+  color: #c8d8ce;
+}
+
+.cruiser-feed li { padding: 2px 0; }
+.cruiser-feed-dump { color: #c5f277; }
+.cruiser-feed-loss { color: #ff5533; font-weight: 700; }
+.cruiser-feed-broken { color: #ff9a8a; }
+.cruiser-feed-timeout { color: #ff9a8a; }
+.cruiser-feed-laser { color: #ffb4a2; }
+.cruiser-feed-weather { color: #8fd8ff; }
+.cruiser-feed-encounter { color: #ff9a6a; font-weight: 600; }
+.cruiser-feed-wait { color: #d8c9a3; }
+.cruiser-feed-resume { color: #8affc1; }
+.cruiser-feed-repair { color: #f6c85f; }
+.cruiser-feed-depart { color: #91a69b; }
+.cruiser-feed-return { color: #f6c85f; }
+.cruiser-feed-empty { color: #8fae9f; font-style: italic; }
+
+@media (max-width: 900px) {
+  .cruiser-car-status {
+    grid-template-columns: 1fr;
+  }
+  #cruiser-stage {
+    height: 420px;
+  }
+}
+
+/* --- Drei Tabs oben: Spiel / Flotte / Log ----------------------------------- */
+.cruiser-tabs {
+  margin: 0 0 10px;
+}
+
+/* Flotte: Karten links, grosses rotierendes 3D-Modell rechts (wie Motorradschweine) */
+.cruiser-fleet-layout {
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.cruiser-fleet-layout .cruiser-car-status {
+  flex: 1 1 auto;
+  min-width: 0;
+  grid-template-columns: 1fr;
+  align-content: start;
+}
+
+.cruiser-car-card {
+  cursor: pointer;
+}
+
+.cruiser-car-card.is-selected {
+  outline: 2px solid #c5f277;
+  outline-offset: -2px;
+}
+
+.cruiser-fleet-preview {
+  flex: 0 0 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cruiser-fleet-preview-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 280px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 35%, #12211a 0%, #070d0a 75%);
+  border: 1px solid rgba(197, 242, 119, 0.14);
+}
+
+.cruiser-fleet-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cruiser-fleet-preview-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #d8fa9a;
+  text-align: center;
+}
+
+.cruiser-fleet-preview-hint {
+  margin: 0;
+  font-size: 10px;
+  color: #8fae9f;
+  text-align: center;
+}
+
+/* Log: grosser Feed links, gesammelte Stats rechts daneben */
+.cruiser-log-layout {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.cruiser-log-layout .cruiser-feed {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-height: 480px;
+  font-size: 13px;
+  gap: 6px;
+  padding: 12px 16px;
+}
+
+.cruiser-log-layout .cruiser-feed li {
+  padding: 3px 0;
+}
+
+.cruiser-log-stats {
+  flex: 0 0 300px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(10, 20, 16, 0.7);
+}
+
+.cruiser-log-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.cruiser-log-stat-label {
+  font-size: 10px;
+  color: #8fae9f;
+  letter-spacing: 0.03em;
+}
+
+.cruiser-log-stat-value {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #d8fa9a;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .cruiser-fleet-layout,
+  .cruiser-log-layout {
+    flex-direction: column;
+  }
+
+  .cruiser-fleet-preview,
+  .cruiser-log-stats {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .cruiser-fleet-preview-stage {
+    min-height: 220px;
+  }
+}

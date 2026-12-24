@@ -1,0 +1,684 @@
+.race-intro {
+  margin: 0 0 12px;
+  color: #91a69b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.race-hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-bottom: 10px;
+}
+
+.race-hud div {
+  display: grid;
+  gap: 2px;
+}
+
+.race-hud span {
+  color: #91a69b;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.race-hud output {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+
+#race-winner[data-active="true"] {
+  color: #8affc1;
+  font-weight: 700;
+}
+
+.race-message {
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  border-left: 2px solid #e74c3c;
+  background: rgba(46, 26, 22, 0.6);
+  color: #ffb4a8;
+  font-size: 12px;
+}
+
+/* 3D-Szene: Container fuellt die Canvas (race-3d.js) */
+.race-scene-panel {
+  position: relative;
+  margin-bottom: 12px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #0a0705;
+  aspect-ratio: 16 / 9;
+  min-height: 320px;
+}
+
+.race-3d-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Tabs: Arena + ein Tab pro Schwein (Nummer + Name) */
+.race-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.race-tab {
+  padding: 5px 12px;
+  border: 1px solid #3d5a4c;
+  border-radius: 999px;
+  color: #c8d8ce;
+  background: rgba(24, 44, 36, 0.9);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.race-tab[aria-selected="true"] {
+  border-color: #e74c3c;
+  color: #fff3f0;
+  background: rgba(70, 32, 26, 0.95);
+  font-weight: 700;
+}
+
+.race-pig-tab[data-status="out"] {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.race-pig-tab[data-status="finished"] {
+  border-color: #8affc1;
+}
+
+.race-panel {
+  min-width: 0;
+}
+
+/* Schweine-Panel: Kopf mit Nummer, Setup, Werte, Buttons */
+.race-pig-panel {
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(16, 31, 26, 0.86);
+}
+
+.race-pig-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.race-pig-number {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #e74c3c;
+  color: #fff3f0;
+  background: rgba(70, 32, 26, 0.95);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.race-pig-name {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.race-pig-status {
+  margin-left: auto;
+  color: #91a69b;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.race-pig-setup {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  background: rgba(9, 18, 15, 0.6);
+}
+
+.race-setup-row {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.race-setup-label {
+  color: #91a69b;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.race-setup-row select {
+  padding: 4px 6px;
+  border: 1px solid #3d5a4c;
+  border-radius: 6px;
+  color: #edf5f0;
+  background: #101f1a;
+  font: inherit;
+  font-size: 12px;
+}
+
+.race-setup-row input[type="range"] {
+  width: 100%;
+  accent-color: #e74c3c;
+}
+
+.race-setup-value {
+  color: #edf5f0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  min-width: 32px;
+  text-align: right;
+}
+
+.race-driver-stats {
+  color: #c8d8ce;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.race-pig-readouts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.race-readout {
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(9, 18, 15, 0.6);
+}
+
+.race-readout span {
+  color: #91a69b;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.race-readout output {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+
+.race-wear-row {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.race-wear-row span {
+  color: #91a69b;
+  font-size: 11px;
+}
+
+.race-wear-row progress {
+  width: 100%;
+  height: 10px;
+  accent-color: #e74c3c;
+}
+
+
+/* Ereignis-Protokoll */
+.race-events-panel {
+  min-width: 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(16, 31, 26, 0.86);
+}
+
+.race-events-panel h2 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.race-events {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.race-events li {
+  padding: 6px 8px;
+  border-left: 2px solid #3d5a4c;
+  color: #c8d8ce;
+  background: rgba(9, 18, 15, 0.6);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.race-events-empty {
+  border-left-color: transparent !important;
+  color: #91a69b !important;
+}
+
+#race-flag[data-active="true"] {
+  color: #f1c40f;
+  font-weight: 700;
+}
+
+/* Blueprint: technische Seitenansicht mit Modifications-Punkten */
+.race-blueprint-wrap {
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: #081420;
+  overflow: hidden;
+}
+
+.race-blueprint {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.race-blueprint-grid line {
+  stroke: rgba(90, 160, 200, 0.12);
+  stroke-width: 1;
+}
+
+.race-blueprint-art line,
+.race-blueprint-art rect,
+.race-blueprint-art circle,
+.race-blueprint-art polygon,
+.race-blueprint-art path,
+.race-blueprint-art ellipse {
+  fill: none;
+  stroke: #7fd4ff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.race-blueprint-ground {
+  stroke-dasharray: 10 6;
+  stroke: rgba(127, 212, 255, 0.5) !important;
+}
+
+.race-blueprint-engine {
+  fill: rgba(127, 212, 255, 0.08) !important;
+}
+
+.race-blueprint-gear {
+  fill: rgba(255, 179, 71, 0.12) !important;
+  stroke: #ffb347 !important;
+}
+
+.race-blueprint-mud {
+  fill: rgba(93, 67, 38, 0.55) !important;
+  stroke: #8a6a45 !important;
+  stroke-width: 1 !important;
+}
+
+.race-blueprint-helmet,
+.race-blueprint-tail {
+  stroke: #ffb347 !important;
+}
+
+.race-blueprint-tech {
+  stroke: #b8c4d8 !important;
+}
+
+.race-blueprint-hoof {
+  stroke: #b8c4d8 !important;
+  stroke-width: 7 !important;
+}
+
+.race-blueprint-glow {
+  fill: #ff5533 !important;
+  stroke: #ff5533 !important;
+  filter: drop-shadow(0 0 4px rgba(255, 85, 51, 0.8));
+}
+
+.race-blueprint-cable {
+  stroke: #6b7a99 !important;
+  stroke-width: 1.6 !important;
+  stroke-dasharray: 4 3;
+}
+
+.race-hotspot {
+  cursor: pointer;
+}
+
+.race-hotspot circle {
+  fill: #0d2233;
+  stroke: #ffb347;
+  stroke-width: 2;
+}
+
+.race-hotspot text {
+  fill: #ffd97a;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  pointer-events: none;
+}
+
+.race-hotspot:hover circle,
+.race-hotspot[data-selected="true"] circle {
+  fill: #ffb347;
+  stroke: #ffe9b0;
+}
+
+.race-hotspot:hover text,
+.race-hotspot[data-selected="true"] text {
+  fill: #1a1005;
+}
+
+
+/* Drei getrennte Stats-Bloecke: Schwein, Streitwagen, Fahrer */
+.race-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.race-stat-block {
+  padding: 10px;
+  border-radius: 8px;
+  background: rgba(9, 18, 15, 0.6);
+}
+
+.race-stat-title {
+  margin: 0 0 8px;
+  color: #91a69b;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.race-stat-block .race-pig-readouts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 8px;
+}
+
+.race-stat-block .race-readout {
+  padding: 6px;
+}
+
+.race-stat-block .race-readout output {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.race-stat-block .race-wear-row {
+  margin-bottom: 0;
+}
+
+.race-driver-name {
+  display: block;
+  margin-bottom: 4px;
+  color: #edf5f0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.race-stat-block .race-driver-stats {
+  display: block;
+  line-height: 1.6;
+}
+
+@media (max-width: 800px) {
+  .race-pig-readouts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .race-stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .race-scene-panel {
+    min-height: 0;
+  }
+
+  .race-pig-stage {
+    height: auto;
+    min-height: 0;
+  }
+
+  .race-preview-wrap {
+    position: relative;
+    height: 320px;
+  }
+
+  .race-pig-side {
+    position: static;
+    width: auto;
+    border-left: none;
+    border-top: 1px solid rgba(61, 90, 76, 0.4);
+    background: rgba(8, 12, 10, 0.6);
+    backdrop-filter: none;
+  }
+}
+
+/* Buehne: Schwein links im Vollbild, Stats rechts eingeblendet */
+.race-pig-stage {
+  position: relative;
+  height: min(72vh, 640px);
+  min-height: 420px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: radial-gradient(circle at 42% 40%, #1c1410, #0a0705 75%);
+}
+
+.race-preview-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+
+.race-preview-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.race-pig-side {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  width: min(400px, 44%);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: linear-gradient(90deg, rgba(8, 12, 10, 0) 0%, rgba(8, 12, 10, 0.82) 14%, rgba(8, 12, 10, 0.94) 100%);
+  backdrop-filter: blur(3px);
+  border-left: 1px solid rgba(61, 90, 76, 0.4);
+}
+
+.race-strategy-box {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 179, 71, 0.25);
+  background: rgba(9, 18, 15, 0.6);
+}
+
+.race-strategy-name {
+  display: block;
+  margin-bottom: 4px;
+  color: #ffb347;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.race-strategy-desc {
+  margin: 0;
+  color: #c8d8ce;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.race-setup-list {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 8px;
+  background: rgba(9, 18, 15, 0.6);
+}
+
+.race-setup-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.race-setup-item .race-setup-value {
+  color: #edf5f0;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.race-setup-item[data-level="0"] .race-setup-value {
+  color: #91a69b;
+}
+
+.race-setup-item[data-level="1"] .race-setup-value {
+  color: #c8d8ce;
+}
+
+.race-setup-item[data-level="2"] .race-setup-value {
+  color: #ffd97a;
+}
+
+.race-setup-item[data-level="3"] .race-setup-value {
+  color: #ffb347;
+}
+
+.race-setup-item[data-setup="driver"] .race-setup-value {
+  color: #8fd0ff;
+}
+
+.race-pig-side .race-stats-grid {
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 0;
+}
+
+/* Kompakte Stats-Spalte (Nachtrag 44): Inhalt passt ohne Scrollen in die
+   Buehne — Readouts als schlanke Zeilen statt gestapelter Kacheln, engere
+   Abstände und Schriftgrade. Gilt nur innerhalb der Seiten-Spalte. */
+.race-pig-side {
+  gap: 6px;
+  padding: 8px 10px;
+}
+
+.race-pig-side .race-strategy-box {
+  padding: 7px 8px;
+}
+
+.race-pig-side .race-stat-title {
+  margin: 0 0 4px;
+  font-size: 9px;
+}
+
+.race-pig-side .race-strategy-name {
+  margin-bottom: 2px;
+  font-size: 13px;
+}
+
+.race-pig-side .race-strategy-desc {
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.race-pig-side .race-setup-list {
+  gap: 2px;
+  padding: 6px 8px;
+}
+
+.race-pig-side .race-setup-label,
+.race-pig-side .race-setup-item .race-setup-value {
+  font-size: 11px;
+}
+
+.race-pig-side .race-stats-grid {
+  gap: 6px;
+}
+
+.race-pig-side .race-stat-block {
+  padding: 7px 8px;
+}
+
+/* Readouts als einzeilige Zeilen (Label links, Wert rechts) statt Kacheln. */
+.race-pig-side .race-stat-block .race-pig-readouts {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+.race-pig-side .race-stat-block .race-readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 1px 2px;
+  background: none;
+  border-radius: 0;
+}
+
+.race-pig-side .race-stat-block .race-readout span {
+  font-size: 9.5px;
+}
+
+.race-pig-side .race-stat-block .race-readout output {
+  font-size: 11px;
+  text-align: right;
+}
+
+.race-pig-side .race-wear-row {
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 0;
+}
+
+.race-pig-side .race-wear-row span {
+  font-size: 10px;
+}
+
+.race-pig-side .race-wear-row output {
+  font-size: 11px;
+}
+
+.race-pig-side .race-wear-row progress {
+  height: 6px;
+}
+
+.race-pig-side .race-driver-name {
+  margin-bottom: 2px;
+  font-size: 11.5px;
+}
+
+.race-pig-side .race-driver-stats {
+  font-size: 10.5px;
+  line-height: 1.35;
+}

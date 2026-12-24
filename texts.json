@@ -1,0 +1,41 @@
+{
+  "locale": "de",
+  "patchTooltip": {
+    "unlocksLabel": "Spiel",
+    "marketLabel": "Markt",
+    "noMarketLabel": "Kein Markt",
+    "statePicked": "Im Dreh aktiv",
+    "stateAvailable": "An der Slot Machine freischaltbar",
+    "hintPick": "Klick: im Dreh aus-/abwählen"
+  },
+  "games": {
+    "prime-mate": {
+      "name": "Prime-Mate",
+      "description": "Primzahlen-Uhr, die explodiert — im Battle treten zwölf Teams mit nummerierten Basen an."
+    },
+    "astro": {
+      "name": "Astro",
+      "description": "Live-Himmel über dem Ödland: Mondphasen, Aspekte und Void-of-Course."
+    },
+    "chaos-cruiser": {
+      "name": "Chaos Cruiser",
+      "description": "Autos würfeln durch die Ödland-Arena und funken Daten zur Zentrale — oder bleiben liegen."
+    },
+    "rat-aim": {
+      "name": "Rat-Aim",
+      "description": "Ratten rennen im Ring — Treffer innerhalb von drei Schüssen zählen."
+    },
+    "schweinerei": {
+      "name": "Motoradschweine",
+      "description": "Schweine ziehen Streitwagen durch die Ödland-Arena: vier Runden, dann Siegerehrung."
+    },
+    "shakespeare": {
+      "name": "Shakespeare Monkey",
+      "description": "Affen hämmern Wörter auf Tastaturen — jedes Wort füllt das Gesamtwerk-Puzzle."
+    },
+    "nagelbrett": {
+      "name": "Nagelbrett",
+      "description": "Totenkopf-Coin fällt übers Nagelbrett — links oder rechts."
+    }
+  }
+}

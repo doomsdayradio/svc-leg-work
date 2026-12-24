@@ -1,0 +1,1092 @@
+/* Shakespeare Monkey — düsteres Pentagramm-Ritual */
+
+.shakespeare-card {
+  --ritual-red: #b03030;
+  --ritual-glow: #ff5a5a;
+}
+
+.shakespeare-layout {
+  display: grid;
+  grid-template-columns: auto minmax(260px, 1fr);
+  gap: 14px;
+  align-items: stretch;
+  height: min(calc(100vh - var(--view-chrome)), 880px);
+}
+
+.shakespeare-layout > * {
+  min-height: 0;
+}
+
+.shakespeare-stage {
+  min-width: 0;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  width: auto;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 45%, #160c0c 0%, #0a0607 70%, #060404 100%);
+  overflow: hidden;
+}
+
+.shakespeare-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Steinboden, Risse und Vignette */
+.stone-crack {
+  fill: none;
+  stroke: #0a0707;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.floor-vignette {
+  pointer-events: none;
+}
+
+/* Ritualring: gemeisselte Rille mit blutiger Spur */
+.ritual-ring-groove {
+  fill: none;
+  stroke: #0d0808;
+  stroke-width: 7;
+}
+
+.ritual-ring-blood {
+  fill: none;
+  stroke: #5a1010;
+  stroke-width: 3;
+  opacity: 0.85;
+  stroke-dasharray: 60 25 90 40 30 55;
+}
+
+.ritual-ring-inner {
+  fill: none;
+  stroke: #1f0f0f;
+  stroke-width: 1.4;
+  stroke-dasharray: 4 6;
+}
+
+.ritual-rune-groove {
+  fill: none;
+  stroke: #140b0b;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.ritual-rune {
+  fill: none;
+  stroke: #6a1a1a;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  opacity: 0.8;
+  animation: rune-pulse 4s ease-in-out infinite;
+}
+
+@keyframes rune-pulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.85; }
+}
+
+/* Pentagramm als blutgefuellte Rille im Stein */
+.pentagram-groove {
+  fill: rgba(20, 8, 8, 0.55);
+  stroke: #0c0606;
+  stroke-width: 13;
+  stroke-linejoin: round;
+}
+
+.pentagram-ember-glow {
+  fill: none;
+  stroke: #ff2e2e;
+  stroke-width: 9;
+  stroke-linejoin: round;
+  animation: blood-pulse 5s ease-in-out infinite;
+}
+
+.pentagram-blood-dark {
+  fill: none;
+  stroke: #4a0d0d;
+  stroke-width: 9;
+  stroke-linejoin: round;
+  opacity: 0.9;
+}
+
+.pentagram-blood {
+  fill: none;
+  stroke: #8a1616;
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+
+.pentagram-blood-core {
+  fill: none;
+  stroke: #d13a3a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  opacity: 0.65;
+}
+
+@keyframes blood-pulse {
+  0%, 100% { opacity: 0.07; }
+  50% { opacity: 0.16; }
+}
+
+/* Blutspritzer und Lachen */
+.blood-splatter {
+  pointer-events: none;
+}
+
+/* Nebelschwaden und Glutfunken */
+.fog {
+  pointer-events: none;
+  animation: fog-drift 24s ease-in-out infinite alternate;
+}
+
+@keyframes fog-drift {
+  from { transform: translateX(-28px); }
+  to { transform: translateX(28px); }
+}
+
+.ember {
+  opacity: 0;
+  pointer-events: none;
+  animation-name: ember-rise;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes ember-rise {
+  0% { opacity: 0; transform: translateY(6px); }
+  15% { opacity: 0.9; }
+  70% { opacity: 0.5; }
+  100% { opacity: 0; transform: translateY(-46px); }
+}
+
+/* Zentrum: dunkle Scheibe als Ziel der eingesteckten Datenkabel */
+.center-circle {
+  stroke: #4a1616;
+  stroke-width: 1.5;
+}
+
+/* Cyberpunk-Affen: je Position eine perspektivische Grafik.
+   Neon-Elemente nutzen die Akzentfarbe des Affen (color am Gruppenelement). */
+.cyber-body {
+  fill: var(--fur, #1a1420);
+  stroke: var(--fur-dark, #352a40);
+  stroke-width: 1.5;
+}
+
+.cyber-hood {
+  fill: var(--fur-dark, #221a2c);
+}
+
+.cyber-head {
+  fill: var(--fur, #241a2e);
+  stroke: var(--fur-dark, #3d2f4a);
+  stroke-width: 1.5;
+}
+
+.cyber-head-dim {
+  fill: var(--fur-dark, #1e1628);
+  stroke: var(--fur-dark, #3d2f4a);
+  stroke-width: 1;
+}
+
+.cyber-muzzle {
+  fill: var(--skin, #2c2036);
+  stroke: var(--fur-dark, #3d2f4a);
+  stroke-width: 1;
+}
+
+.cyber-nostril {
+  fill: #120d18;
+}
+
+.cyber-seam {
+  fill: none;
+  stroke: #352a40;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.cyber-vest {
+  fill: #221a2c;
+  stroke: #3d2f4a;
+  stroke-width: 1;
+}
+
+.cyber-tail {
+  fill: none;
+  stroke: var(--fur-dark, #2a2030);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.cyber-gear {
+  fill: none;
+  stroke: #4a3d5e;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.cyber-gear-fill {
+  fill: #4a3d5e;
+}
+
+.cyber-chrome-line {
+  fill: none;
+  stroke: #8a93a8;
+  stroke-width: 1.2;
+}
+
+.cyber-arm-limb {
+  fill: none;
+  stroke: var(--fur-dark, #2e2438);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cyber-chrome {
+  fill: none;
+  stroke: #8a93a8;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cyber-hand {
+  fill: #8a93a8;
+}
+
+.cyber-cable {
+  fill: none;
+  stroke-width: 1.2;
+  opacity: 0.6;
+  stroke-dasharray: 4 3;
+}
+
+.cyber-neon {
+  filter: drop-shadow(0 0 5px currentColor);
+}
+
+.cyber-eye {
+  animation: eye-glow 2.6s ease-in-out infinite;
+}
+
+.cyber-led {
+  animation: led-blink 2.4s ease-in-out infinite;
+}
+
+.cyber-arm {
+  transform-box: fill-box;
+  animation: cyber-type 0.5s ease-in-out infinite alternate;
+}
+
+.cyber-key {
+  fill: #1c1626;
+  stroke: #4a3d5e;
+  stroke-width: 0.5;
+}
+
+/* Taste, die in zufaelligem Rhythmus kurz aufblitzt — Zyklusdauer und Phase
+   stehen inline pro Taste (siehe buildKeyboard in shakespeare-view.js). */
+.cyber-key-flash {
+  animation-name: key-flash;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.cyber-keyboard-base {
+  fill: #0e0b14;
+  stroke: #3d2f4a;
+  stroke-width: 1.5;
+}
+
+.cable-flow {
+  animation: cable-flow 1.6s linear infinite;
+}
+
+@keyframes eye-glow {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+
+@keyframes cyber-type {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(4deg) translateY(2px); }
+}
+
+/* Kurzer Blitz bei 90-96 % des Zyklus, sonst dunkel. Die Mini-Intervalle
+   (0.01 %) schalten hart um, damit die Taste blitzt statt zu fading. */
+@keyframes key-flash {
+  0%, 90% { fill: #1c1626; }
+  90.01%, 95.99% { fill: currentColor; }
+  96%, 100% { fill: #1c1626; }
+}
+
+@keyframes led-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+
+@keyframes cable-flow {
+  to { stroke-dashoffset: -14; }
+}
+
+/* --- Organische Affen-Anatomie + Hardware-Implantate -----------------------
+   Fellfarben kommen als CSS-Variablen von der Affen-Gruppe (--fur, --fur-dark,
+   --skin, gesetzt in buildMonkey via MONKEY_FUR); Fallbacks erhalten das alte
+   Dunkel-Purple, damit die Regeln auch ohne Variablen gültig bleiben. */
+.cyber-face {
+  fill: var(--skin, #2c2036);
+  stroke: var(--fur-dark, #3d2f4a);
+  stroke-width: 0.8;
+}
+
+.cyber-belly {
+  fill: var(--skin, #2c2036);
+  opacity: 0.5;
+}
+
+.cyber-fur-tuft {
+  fill: var(--fur-dark, #352a40);
+}
+
+.cyber-brow {
+  fill: var(--fur-dark, #352a40);
+}
+
+.cyber-ear {
+  fill: var(--fur, #241a2e);
+  stroke: var(--fur-dark, #3d2f4a);
+  stroke-width: 1;
+}
+
+.cyber-ear-inner {
+  fill: var(--skin, #2c2036);
+  opacity: 0.85;
+}
+
+.cyber-eye-white {
+  fill: #e8e0d0;
+}
+
+.cyber-iris {
+  fill: #8a5a20;
+}
+
+.cyber-pupil {
+  fill: #0a0806;
+}
+
+.cyber-eye-glint {
+  fill: #ffffff;
+  opacity: 0.85;
+}
+
+.cyber-eyelid {
+  fill: var(--skin, #2c2036);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: monkey-blink 4.6s ease-in-out infinite;
+}
+
+.cyber-mouth {
+  fill: none;
+  stroke: var(--fur-dark, #3d2f4a);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+.cyber-palm {
+  fill: var(--skin, #8a93a8);
+  stroke: var(--fur-dark, #3d2f4a);
+  stroke-width: 0.6;
+}
+
+.cyber-finger {
+  fill: var(--skin, #8a93a8);
+  stroke: var(--fur-dark, #3d2f4a);
+  stroke-width: 0.4;
+}
+
+.cyber-knuckle {
+  fill: #8a93a8;
+  stroke: #5a6274;
+  stroke-width: 0.4;
+}
+
+.cyber-foot {
+  fill: var(--fur-dark, #2e2438);
+  stroke: var(--fur-dark, #3d2f4a);
+  stroke-width: 0.6;
+}
+
+.cyber-toe {
+  fill: var(--skin, #8a93a8);
+}
+
+.cyber-implant {
+  fill: #6a7286;
+  stroke: #9aa3b8;
+  stroke-width: 0.6;
+}
+
+.cyber-implant-dark {
+  fill: #1a1e28;
+}
+
+.cyber-port-ring {
+  fill: none;
+  stroke: #9aa3b8;
+  stroke-width: 0.8;
+}
+
+.cyber-chest-unit {
+  fill: #2a2f3a;
+  stroke: #6a7286;
+  stroke-width: 0.8;
+}
+
+.cyber-vent {
+  stroke: #0e1118;
+  stroke-width: 0.7;
+}
+
+.cyber-tail-ring {
+  fill: none;
+  stroke: #8a93a8;
+  stroke-width: 1;
+}
+
+.cyber-tail-tuft {
+  fill: var(--fur-dark, #2a2030);
+}
+
+.cyber-breathe {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: monkey-breathe 3.6s ease-in-out infinite;
+}
+
+.cyber-ear-twitch {
+  transform-box: fill-box;
+  transform-origin: 50% 85%;
+  animation: ear-twitch 5.3s ease-in-out infinite;
+}
+
+.cyber-tail-sway {
+  transform-box: fill-box;
+  transform-origin: 0% 50%;
+  animation: tail-sway 4.1s ease-in-out infinite;
+}
+
+@keyframes monkey-blink {
+  0%, 91%, 100% { transform: scaleY(0.02); }
+  94%, 97% { transform: scaleY(1); }
+}
+
+@keyframes monkey-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.02, 1.035); }
+}
+
+@keyframes ear-twitch {
+  0%, 86%, 100% { transform: rotate(0deg); }
+  90% { transform: rotate(-16deg); }
+  94% { transform: rotate(9deg); }
+}
+
+@keyframes tail-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(4deg); }
+}
+
+/* Stecker, mit dem das Kabel in den Zentrumskreis eingesteckt ist */
+.cable-plug {
+  fill: currentColor;
+  opacity: 0.9;
+}
+
+/* Kerzen mit Schein, Lichtpool und Wachstropfen */
+.candle-pool {
+  animation: halo-flicker 1.9s ease-in-out infinite;
+}
+
+.candle-halo {
+  animation: halo-flicker 1.7s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes halo-flicker {
+  0%, 100% { opacity: 0.85; }
+  30% { opacity: 1; }
+  55% { opacity: 0.7; }
+  80% { opacity: 0.95; }
+}
+
+.candle-body {
+  fill: #b9a88a;
+  stroke: #6a5d48;
+  stroke-width: 1;
+}
+
+.candle-wax-drip {
+  fill: #b9a88a;
+  stroke: #6a5d48;
+  stroke-width: 0.6;
+}
+
+.candle-wick {
+  stroke: #2a1e1e;
+  stroke-width: 1.2;
+}
+
+.candle-flame {
+  fill: #ff9a3d;
+  filter: drop-shadow(0 0 8px rgba(255, 154, 61, 0.9));
+  animation: candle-flicker 1.7s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+
+.candle-flame-core {
+  fill: #fff0c4;
+  animation: candle-flicker 1.3s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+
+@keyframes candle-flicker {
+  0%, 100% { transform: scale(1) rotate(-2deg); opacity: 0.9; }
+  30% { transform: scale(1.15, 0.9) rotate(3deg); opacity: 1; }
+  60% { transform: scale(0.9, 1.1) rotate(-3deg); opacity: 0.8; }
+}
+
+/* Fliegende Buchstaben (in der Akzentfarbe des tippenden Affen).
+   Die Bewegung entlang des Datenkabels übernimmt animateMotion (SMIL) im SVG. */
+.letter-fly {
+  fill: currentColor;
+  font-size: 32px;
+  font-weight: 700;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  pointer-events: none;
+}
+
+/* Datenkabel von den Tastaturen zum Zentrum */
+.data-cable-glow {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 7;
+  opacity: 0.16;
+  filter: url(#shakespeare-glow);
+}
+
+.data-cable {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  opacity: 0.35;
+}
+
+.data-cable-flow {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-dasharray: 6 10;
+  opacity: 0.9;
+  animation: cable-flow 1.1s linear infinite;
+}
+
+@keyframes cable-flow {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+/* Buchstaben-Strom als halbtransparenter Hintergrund hinter dem Pentagramm */
+.stream-bg {
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+.stream-bg-text {
+  fill: #9a7a82;
+  font-size: 16px;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  letter-spacing: 2px;
+}
+
+.stream-bg-word {
+  fill: #ffb36b;
+  filter: drop-shadow(0 0 6px rgba(255, 120, 80, 0.8));
+}
+
+/* Rechte Spalte: Stats */
+.shakespeare-panel {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(22, 12, 12, 0.6);
+}
+
+.shakespeare-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Stats im Blut-Thema statt im gruenen Standard-Theme. */
+.shakespeare-stats > div {
+  background: rgba(10, 6, 7, 0.55);
+}
+
+.shakespeare-stats span {
+  color: #8a5a5a;
+}
+
+.shakespeare-stats output {
+  color: #ffb3b3;
+}
+
+/* Letztes Wort im Zentrumskreis des Pentagramms (ohne Beschriftung). */
+.center-word {
+  fill: var(--ritual-glow);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 10px rgba(255, 90, 90, 0.65));
+}
+
+/* Beitrags-Statistik pro Affe (vollendete Wörter, Details im Tooltip) */
+.shakespeare-monkey-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.monkey-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: rgba(10, 6, 7, 0.7);
+  font-size: 11px;
+}
+
+.monkey-stat b {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  opacity: 0.85;
+}
+
+.monkey-stat output {
+  color: #ffe3e3;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Top-Wörter-Liste (häufigste gefundene Wörter) */
+.shakespeare-topwords {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shakespeare-topwords:has(ol:empty) {
+  display: none;
+}
+
+.shakespeare-topwords > span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #8a5a5a;
+}
+
+.shakespeare-topwords ol {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shakespeare-topwords li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(10, 6, 7, 0.55);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 12px;
+  color: #e8c9c9;
+}
+
+.shakespeare-topwords li output {
+  color: #ffb3b3;
+  font-weight: 700;
+}
+
+/* Letzte Wörter (mit Abstand zum vorherigen Wort) */
+.shakespeare-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shakespeare-recent:has(ol:empty) {
+  display: none;
+}
+
+.shakespeare-recent > span,
+.shakespeare-monkey-bars > span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #8a5a5a;
+}
+
+.shakespeare-recent ol {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shakespeare-recent li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(10, 6, 7, 0.55);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 12px;
+  color: #e8c9c9;
+}
+
+.shakespeare-recent li output {
+  color: #8a5a5a;
+  font-size: 11px;
+}
+
+/* Buchstaben pro Affe als Balken in der Akzentfarbe */
+.shakespeare-monkey-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#shakespeare-monkey-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.monkey-bar-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: 11px;
+}
+
+.monkey-bar-row b {
+  font-size: 10px;
+}
+
+/* Unter dem Balken: beitragende Wörter und Trefferquote des Affen. */
+.monkey-bar-detail {
+  grid-column: 1 / -1;
+  padding-left: 16px;
+  color: #8a5a5a;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.monkey-bar-track {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #1a0f10;
+}
+
+.monkey-bar-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 4px;
+  background: currentColor;
+  transition: width 0.3s ease-out;
+}
+
+.monkey-bar-count {
+  min-width: 32px;
+  text-align: right;
+  color: #ffb3b3;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 11px;
+}
+
+@media (max-width: 900px) {
+  .shakespeare-layout {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .shakespeare-stage {
+    height: auto;
+    width: 100%;
+  }
+
+  .shakespeare-panel {
+    overflow-y: visible;
+  }
+}
+
+/* --- Sub-Tabs: Affen / Gesamtwerk --- */
+.shakespeare-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 12px;
+}
+
+.shakespeare-tab {
+  padding: 4px 14px;
+  border: 1px solid rgba(255, 107, 107, 0.25);
+  border-radius: 999px;
+  color: #c9a9a9;
+  background: rgba(20, 8, 10, 0.8);
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.shakespeare-tab:hover {
+  color: #f5d8d8;
+  border-color: rgba(255, 107, 107, 0.5);
+}
+
+.shakespeare-tab[aria-selected="true"] {
+  border-color: #ff6b6b;
+  color: #20080a;
+  background: linear-gradient(180deg, #ff9a9a, #ff6b6b);
+  font-weight: 700;
+  box-shadow: 0 0 12px rgba(255, 107, 107, 0.35);
+}
+
+/* --- Gesamtwerk-Puzzle: Fortschritt ueber alle Werke, Szenen und Woerter --- */
+.shakespeare-corpus {
+  margin-top: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(24, 10, 12, 0.85), rgba(10, 5, 6, 0.92));
+}
+
+.corpus-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.shakespeare-corpus .corpus-title {
+  margin: 0;
+  color: #e8c9c9;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+#shakespeare-corpus-percent {
+  margin-left: auto;
+  color: #ff6b6b;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 8px rgba(255, 107, 107, 0.5);
+}
+
+.corpus-overall {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.corpus-bar {
+  height: 14px;
+  overflow: hidden;
+  border: 1px solid #4a2626;
+  border-radius: 7px;
+  background: #0a0506;
+}
+
+.corpus-bar-fill {
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #7a1f1f, #ff6b6b 70%, #ffb3b3);
+  box-shadow: 0 0 10px rgba(255, 107, 107, 0.6);
+  transition: width 0.3s ease-out;
+}
+
+#shakespeare-corpus-pieces {
+  color: #c9a9a9;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.corpus-hint {
+  margin: 6px 0 10px;
+  color: #8a6f6f;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.corpus-works {
+  display: grid;
+  gap: 4px;
+}
+
+.corpus-work {
+  border-radius: 8px;
+  background: rgba(16, 8, 9, 0.6);
+}
+
+.corpus-work-head,
+.corpus-scene-head {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.2fr) minmax(80px, 2fr) 92px 96px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.corpus-work-head:hover,
+.corpus-scene-head:hover {
+  background: rgba(255, 107, 107, 0.06);
+}
+
+.corpus-work-title {
+  color: #e8c9c9;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.corpus-work-bar,
+.corpus-scene-bar {
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid #3a2020;
+  border-radius: 4px;
+  background: #0a0506;
+}
+
+.corpus-work-fill,
+.corpus-scene-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #7a1f1f, #ff6b6b);
+  transition: width 0.3s ease-out;
+}
+
+.corpus-work-percent,
+.corpus-scene-percent {
+  color: #ff9f9f;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.corpus-work-pieces {
+  color: #8a6f6f;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.corpus-work-scenes {
+  display: grid;
+  gap: 2px;
+  padding: 4px 8px 8px 18px;
+  border-top: 1px solid #2e1a1a;
+}
+
+.corpus-scene-head {
+  grid-template-columns: minmax(110px, 1fr) minmax(60px, 2fr) 92px;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.corpus-scene-label {
+  color: #c9a9a9;
+  font-size: 11px;
+}
+
+.corpus-scene-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-height: 260px;
+  padding: 6px 8px 8px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4a2626 #0a0506;
+}
+
+.corpus-word {
+  padding: 2px 5px;
+  border: 1px solid #3a2020;
+  border-radius: 4px;
+  background: #140a0b;
+  color: #6a4f4f;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 9px;
+  cursor: default;
+}
+
+.corpus-word.is-partial {
+  border-color: #8a6d2f;
+  background: rgba(138, 109, 47, 0.18);
+  color: #e8c97a;
+}
+
+.corpus-word.is-complete {
+  border-color: #4f7a3a;
+  background: rgba(79, 122, 58, 0.25);
+  color: #b5e89a;
+  box-shadow: 0 0 6px rgba(181, 232, 154, 0.25);
+}

@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a1512" />
+    <meta name="description" content="LEG WORK (Looper Entropy Generator Work): Doomsday Radio verschlüsselt und manipulationssicher über den Stack senden. Der SLOT BOT ist der Kern, seine 7 Spiele der Hauptbestandteil — jeder Beitrag aus der Wasteland wird mit Scribs belohnt." />
+    <title>SLOT BOT – LEG WORK</title>
+    <link rel="stylesheet" href="styles.css?v=20261218-299" />
+    <link rel="stylesheet" href="cruiser.css?v=20261218-299" />
+    <link rel="stylesheet" href="rat-aim.css?v=20261218-299" />
+    <link rel="stylesheet" href="astro-extended.css?v=20261218-299" />
+    <link rel="stylesheet" href="betting.css?v=20261218-299" />
+    <link rel="stylesheet" href="slotmachine.css?v=20261218-299" />
+    <link rel="stylesheet" href="race.css?v=20261218-299" />
+    <link rel="stylesheet" href="shakespeare.css?v=20261218-299" />
+    <link rel="stylesheet" href="killcoin.css?v=20261218-299" />
+    <script src="prime.js?v=20261218-299" defer></script>
+    <script src="clock.js?v=20261218-299" defer></script>
+    <script src="vendor/astronomy.browser.min.js?v=20261218-299" defer></script>
+    <script src="astro.js?v=20261218-299" defer></script>
+    <script src="symbolic-astro.js?v=20261218-299" defer></script>
+    <script src="astro-houses.js?v=20261218-299" defer></script>
+    <script src="astro-dynamics.js?v=20261218-299" defer></script>
+    <script src="astro-chart.js?v=20261218-299" defer></script>
+    <script src="astro-store.js?v=20261218-299" defer></script>
+    <script src="astro-extended-view.js?v=20261218-299" defer></script>
+    <script src="astro-fortune.js?v=20261218-299" defer></script>
+    <script src="astro-orbits-3d.js?v=20261218-299" defer></script>
+    <script src="cruiser.js?v=20261218-299" defer></script>
+    <script src="cruiser-view.js?v=20261218-299" defer></script>
+    <script src="cruiser-3d.js?v=20261218-299" defer></script>
+    <script src="rat-aim.js?v=20261218-299" defer></script>
+    <script src="rat-aim-view.js?v=20261218-299" defer></script>
+    <script src="three.min.js?v=20261218-299" defer></script>
+    <script src="rat-aim-3d.js?v=20261218-299" defer></script>
+    <script src="betting-markets/battle-leader.js?v=20261218-299" defer></script>
+    <script src="betting-markets/traffic-first.js?v=20261218-299" defer></script>
+    <script src="betting-markets/rat-ring.js?v=20261218-299" defer></script>
+    <script src="betting-markets/astro-voc.js?v=20261218-299" defer></script>
+    <script src="betting-markets/race-winner.js?v=20261218-299" defer></script>
+    <script src="betting-markets/shakespeare-word-time.js?v=20261218-299" defer></script>
+    <script src="betting-markets/killcoin-side.js?v=20261218-299" defer></script>
+    <script src="betting-markets/cruiser-dump-amount.js?v=20261218-299" defer></script>
+    <script src="betting-markets/cruiser-car-loss.js?v=20261218-299" defer></script>
+    <script src="slotmachine.js?v=20261218-299" defer></script>
+    <script src="slotmachine-view.js?v=20261218-299" defer></script>
+    <script src="slotmachine-3d.js?v=20261218-299" defer></script>
+    <script src="betting.js?v=20261218-299" defer></script>
+    <script src="betting-view.js?v=20261218-299" defer></script>
+    <script src="patches.js?v=20261218-299" defer></script>
+    <script src="race.js?v=20261218-299" defer></script>
+    <script src="race-view.js?v=20261218-299" defer></script>
+    <script src="race-3d.js?v=20261218-299" defer></script>
+    <script src="shakespeare-woerterbuch.js?v=20261218-299" defer></script>
+    <script src="shakespeare-corpus-data.js?v=20261218-299" defer></script>
+    <script src="shakespeare-corpus.js?v=20261218-299" defer></script>
+    <script src="shakespeare.js?v=20261218-299" defer></script>
+    <script src="shakespeare-view.js?v=20261218-299" defer></script>
+    <script src="shakespeare-corpus-view.js?v=20261218-299" defer></script>
+    <script src="killcoin.js?v=20261218-299" defer></script>
+    <script src="killcoin-3d.js?v=20261218-299" defer></script>
+    <script src="killcoin-view.js?v=20261218-299" defer></script>
+    <script src="analysis.js?v=20261218-299" defer></script>
+    <script src="battle.js?v=20261218-299" defer></script>
+    <script src="battle-view.js?v=20261218-299" defer></script>
+    <script src="fireworks.js?v=20261218-299" defer></script>
+    <script src="cycle.js?v=20261218-299" defer></script>
+    <script src="app.js?v=20261218-299" defer></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <nav class="page-nav" aria-label="Hauptnavigation">
+        <span class="page-nav-brand" title="Looper Entropy Generator Work — Doomsday Radio verschlüsselt und manipulationssicher über den Stack">LEG WORK</span>
+        <a href="#overview" data-page-link="overview" aria-current="page">LEG WORK</a>
+        <a href="#primetime" data-page-link="primetime" aria-current="false">Primetime</a>
+        <a href="#killcoin" data-page-link="killcoin" aria-current="false">Nagelbrett</a>
+        <a href="#traffic" data-page-link="traffic" aria-current="false">Chaos Cruiser</a>
+        <a href="#rat-aim" data-page-link="rat-aim" aria-current="false">Rat-Aim</a>
+        <a href="#shakespeare" data-page-link="shakespeare" aria-current="false">Shakespeare</a>
+        <a href="#race" data-page-link="race" aria-current="false">Motoradschweine</a>
+        <a href="#astro" data-page-link="astro" aria-current="false">Astro</a>
+      </nav>
+
+      <section class="card overview-card" data-page="overview" aria-label="SLOT BOT" aria-hidden="false">
+        <div class="visualization-tabs slot-tabs" role="group" aria-label="SLOT BOT Bereich auswählen">
+          <button type="button" data-slot-tab="slotbot" aria-pressed="true">SLOT BOT</button>
+          <button type="button" data-slot-tab="strategies" aria-pressed="false">Wettstrategien</button>
+          <button type="button" data-slot-tab="report" aria-pressed="false">Report</button>
+        </div>
+        <div data-slot-tab-panel="slotbot">
+        <p class="game-intro">LEG WORK (Looper Entropy Generator Work) schickt Doomsday Radio verschlüsselt und manipulationssicher über den Stack — Scribs belohnen jeden Beitrag aus der Wasteland. Der SLOT BOT ist der Kern, seine 7 Spiele der Hauptbestandteil: Am Hebel der Slot-Machine drehst du Symbole für Kutten-Patches, schaltest Spiele frei und lässt den Bot auf sie wetten.</p>
+        <section class="betting-section" id="betting-section" aria-label="Wettbüro">
+          <div class="patch-tooltip" id="patch-tooltip" role="tooltip" hidden>
+            <div class="patch-tooltip-tilt">
+              <div class="patch-tooltip-wobble">
+                <div class="patch-tooltip-visual">
+                  <img class="patch-tooltip-image" id="patch-tooltip-image" src="" alt="">
+                  <span class="patch-tooltip-holo" aria-hidden="true"></span>
+                  <span class="patch-tooltip-gloss" aria-hidden="true"></span>
+                </div>
+                <div class="patch-tooltip-body">
+                  <strong class="patch-tooltip-name" id="patch-tooltip-name"></strong>
+                  <span class="patch-tooltip-row patch-tooltip-desc" id="patch-tooltip-desc" hidden></span>
+                  <span class="patch-tooltip-row patch-tooltip-fact patch-tooltip-fact-game" id="patch-tooltip-effect"></span>
+                  <span class="patch-tooltip-row patch-tooltip-fact patch-tooltip-fact-market" id="patch-tooltip-market"></span>
+                  <span class="patch-tooltip-row patch-tooltip-state" id="patch-tooltip-state"></span>
+                  <span class="patch-tooltip-hint" id="patch-tooltip-hint"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="slot-wiring" id="slot-wiring">
+            <svg id="slot-cables" aria-hidden="true"></svg>
+            <section class="slot-results-col" aria-label="Walzen-Ergebnisse">
+              <div class="slot-col-head">
+                <h2 class="slot-col-title">Ergebnisse</h2>
+                <span class="slot-round-now" id="slot-round-now">Runde 1/3</span>
+              </div>
+              <div id="slot-reels" role="group" aria-label="Walzen"></div>
+              <div class="cycle-tracker" id="cycle-tracker">
+                <span class="cycle-label">Zyklus <output id="cycle-progress">0/7</output></span>
+                <div class="cycle-matrix" id="cycle-matrix" role="group" aria-label="Zyklus-Matrix: Zahlen 1 bis 7 mit Sternzeichen — die Diagonale ist der Zyklus-Pfad"></div>
+                <span class="cycle-next" id="cycle-next"></span>
+              </div>
+            </section>
+            <section class="slotmachine-panel" id="slotmachine-panel" aria-label="Slot Machine">
+              <div class="slotmachine-head">
+                <span class="slot-balance"><output id="betting-balance" aria-live="off">1000</output> Scribs</span>
+                <button type="button" id="slot-spin">Drehen</button>
+                <span class="slot-info-icon" id="slot-spin-info" role="img" aria-label="Hinweis" hidden>ⓘ</span>
+                <button type="button" id="slot-test-scribs" title="Test-Helfer: füllt das Guthaben auf mindestens 10.000 Scribs auf (bei 0 Scribs beim Laden automatisch; auch per URL: ?scribs=100000)">Spielgeld: 10.000</button>
+              </div>
+              <div id="slot-stage" aria-hidden="true"></div>
+            </section>
+            <aside class="slot-bot-col" aria-label="SLOT BOT — Aktionen">
+              <div class="slot-bot-unit" aria-label="SLOT BOT Zocker-Unit">
+                <div class="slot-bot-face" id="slot-bot-face" data-mood="idle">
+                  <svg viewBox="0 0 76 64" role="img" aria-label="SLOT BOT Gesicht">
+                    <line class="slot-bot-antenna" x1="38" y1="14" x2="38" y2="5" />
+                    <circle class="slot-bot-antenna-tip" cx="38" cy="4" r="3.5" />
+                    <rect class="slot-bot-bolt" x="6" y="30" width="4" height="10" rx="2" />
+                    <rect class="slot-bot-bolt" x="66" y="30" width="4" height="10" rx="2" />
+                    <rect class="slot-bot-head" x="10" y="14" width="56" height="46" rx="10" />
+                    <circle class="slot-bot-bolt" cx="17" cy="21" r="1.6" />
+                    <circle class="slot-bot-bolt" cx="59" cy="21" r="1.6" />
+                    <rect class="slot-bot-visor" x="16" y="25" width="44" height="15" rx="6" />
+                    <circle class="slot-bot-eye" cx="27" cy="32.5" r="4" />
+                    <circle class="slot-bot-eye" cx="49" cy="32.5" r="4" />
+                    <rect class="slot-bot-grill" x="22" y="46" width="32" height="10" rx="3" />
+                    <line class="slot-bot-grill-line" x1="28" y1="47" x2="28" y2="55" />
+                    <line class="slot-bot-grill-line" x1="34" y1="47" x2="34" y2="55" />
+                    <line class="slot-bot-grill-line" x1="40" y1="47" x2="40" y2="55" />
+                    <line class="slot-bot-grill-line" x1="46" y1="47" x2="46" y2="55" />
+                    <rect class="slot-bot-tooth" x="35.5" y="47" width="4" height="8" rx="1" />
+                  </svg>
+                </div>
+                <div class="slot-bot-id">
+                  <span class="slot-bot-name">SLOT BOT</span>
+                  <button type="button" id="slot-bot-toggle">Kutte verpfänden · SLOT BOT</button>
+                  <span class="slot-info-icon" id="slot-bot-toggle-info" role="img" aria-label="Hinweis" hidden>ⓘ</span>
+                </div>
+                <dl class="slot-bot-stats" id="slot-bot-stats">
+                  <div><dt>Wetten</dt><dd id="slot-bot-stat-bets">0</dd></div>
+                  <div><dt>Quote</dt><dd id="slot-bot-stat-rate">–</dd></div>
+                  <div><dt>Serie</dt><dd id="slot-bot-stat-streak">–</dd></div>
+                  <div><dt>Rekord</dt><dd id="slot-bot-stat-best">0</dd></div>
+                </dl>
+                <div class="slot-bot-statusline">
+                  <output id="slot-overview">Bereit</output>
+                  <p class="betting-message" id="betting-message" role="status" hidden></p>
+                  <output id="slot-message" role="status" hidden></output>
+                  <div id="slot-jackpot" hidden>Jackpot! Totenkopf — alle Spiele in allen drei Runden</div>
+                </div>
+              </div>
+              <h2 class="slot-col-title">Aktionen</h2>
+              <ul id="slot-bot-log"></ul>
+            </aside>
+            <section class="slot-games-section" aria-labelledby="slot-games-title">
+              <div class="slot-games-head">
+                <h2 class="slot-games-title" id="slot-games-title">Spiele wählen</h2>
+                <span class="slot-info-icon" id="slot-games-info" role="img" aria-label="Hinweis" hidden>ⓘ</span>
+              </div>
+              <p class="slot-games-hint">Klick wählt ein Spiel für die aktuelle Runde — der Bot verkabelt sich automatisch. Hover zeigt den Patch.</p>
+              <div id="slot-games" role="group" aria-label="Spiele der aktuellen Runde"></div>
+            </section>
+          </div>
+        </section>
+        </div>
+        <div data-slot-tab-panel="strategies" hidden aria-hidden="true">
+          <div class="bot-lab-page">
+            <div class="bot-strategies" id="bot-strategies"></div>
+          </div>
+        </div>
+        <div data-slot-tab-panel="report" hidden aria-hidden="true">
+          <div class="bot-lab-page">
+            <div class="bot-report" id="bot-report"></div>
+            <section class="betting-side-section">
+              <h2>Verlauf</h2>
+              <ul class="betting-list" id="betting-history"></ul>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="card clock-card" data-page="primetime" aria-label="Primetime" aria-hidden="true" hidden>
+        <section class="passage-panel visualization-panel" aria-label="Uhr, Battle und Stats">
+          <p class="game-intro"><span class="intro-planet planet-sun" title="Sonntag · Runde abschließen mit: Primzahl-Schlag">1 · ☉ Sonne</span> Primetime zeigt die Uhr mit planetaren Stunden und Statistiken — im Battle-Tab kämpfen zwölf Uhr-Teams in Echtzeit ums Ranking, auf dessen Führenden der SLOT BOT wettet.</p>
+          <div class="visualization-tabs prime-tabs" role="group" aria-label="Primetime-Ansicht auswählen">
+            <button type="button" data-prime-target="time" aria-pressed="true">Uhr &amp; Stats</button>
+            <button type="button" data-prime-target="battle" aria-pressed="false">Battle</button>
+          </div>
+          <div class="visualization-stage dashboard-stage" data-prime-tab="time">
+            <section class="visualization-view clock-view" id="visualization-clock" data-prime-view="time" data-active="true" aria-hidden="false" aria-label="Primetime-Uhr">
+            <div class="clock-layout">
+              <div class="clock-visual">
+                <svg class="clock" viewBox="-16 -16 232 232" role="img" aria-labelledby="clock-svg-title clock-svg-description">
+                <title id="clock-svg-title">Analoge Uhr mit Winkelmessung</title>
+                <desc id="clock-svg-description">Analoge Uhr mit dezentem Globus im Hintergrund, Zeigern mit Himmelsrichtungen und farbigen Zwischenwinkel-Bögen.</desc>
+                <circle class="clock-face" cx="100" cy="100" r="96" />
+                <image class="clock-globe" href="globe.svg?v=20261218-299" x="0" y="0" width="200" height="200" aria-hidden="true" />
+                <circle class="clock-inner" cx="100" cy="100" r="82" />
+
+                <g class="clock-ticks" aria-hidden="true">
+                  <line x1="100" y1="6" x2="100" y2="10" transform="rotate(0 100 100)" />
+                  <line x1="100" y1="6" x2="100" y2="10" transform="rotate(30 100 100)" />
+                  <line x1="100" y1="6" x2="100" y2="10" transform="rotate(60 100 100)" />
+                  <line x1="100" y1="6" x2="100" y2="10" transform="rotate(90 100 100)" />
+                  <line x1="100" y1="6" x2="100" y2="10" transform="rotate(120 100 100)" />
+                  <line x1="100" y1="6" x2="100" y2="10" transform="rotate(150 100 100)" />
+                  <line x1="100" y1="6" x2="100" y2="10" transform="rotate(180 100 100)" />
+                  <line x1="100" y1="6" x2="100" y2="10" transform="rotate(210 100 100)" />
+                  <line x1="100" y1="6" x2="100" y2="10" transform="rotate(240 100 100)" />
+                  <line x1="100" y1="6" x2="100" y2="10" transform="rotate(270 100 100)" />
+                  <line x1="100" y1="6" x2="100" y2="10" transform="rotate(300 100 100)" />
+                  <line x1="100" y1="6" x2="100" y2="10" transform="rotate(330 100 100)" />
+                </g>
+
+                <g class="clock-numbers" text-anchor="middle" dominant-baseline="middle" aria-hidden="true">
+                  <text x="100" y="14">12</text>
+                  <text x="143" y="25.52">1</text>
+                  <text x="174.48" y="57">2</text>
+                  <text x="186" y="100">3</text>
+                  <text x="174.48" y="143">4</text>
+                  <text x="143" y="174.48">5</text>
+                  <text x="100" y="186">6</text>
+                  <text x="57" y="174.48">7</text>
+                  <text x="25.52" y="143">8</text>
+                  <text x="14" y="100">9</text>
+                  <text x="25.52" y="57">10</text>
+                  <text x="57" y="25.52">11</text>
+                </g>
+
+                <g class="cardinal-directions" text-anchor="middle" dominant-baseline="middle" aria-hidden="true">
+                  <text x="100" y="-8">N</text>
+                  <text x="176.37" y="23.63">NO</text>
+                  <text x="208" y="100">O</text>
+                  <text x="176.37" y="176.37">SO</text>
+                  <text x="100" y="208">S</text>
+                  <text x="23.63" y="176.37">SW</text>
+                  <text x="-8" y="100">W</text>
+                  <text x="23.63" y="23.63">NW</text>
+                </g>
+
+                <g class="angle-arcs" aria-hidden="true">
+                  <path class="angle-arc pair-hour-minute" id="hour-minute-arc" />
+                  <path class="angle-arc pair-minute-second" id="minute-second-arc" />
+                  <path class="angle-arc pair-second-hour" id="second-hour-arc" />
+                </g>
+
+                <line class="hand hour-hand" id="hour-hand" x1="100" y1="112" x2="100" y2="58" transform="rotate(0 100 100)" />
+                <line class="hand minute-hand" id="minute-hand" x1="100" y1="114" x2="100" y2="38" transform="rotate(0 100 100)" />
+                <line class="hand second-hand" id="second-hand" x1="100" y1="116" x2="100" y2="26" transform="rotate(0 100 100)" />
+
+                <g class="arc-endpoints" aria-hidden="true">
+                  <circle class="arc-endpoint pair-hour-minute" id="hour-minute-arc-start" cx="100" cy="100" r="2.4" />
+                  <circle class="arc-endpoint pair-hour-minute" id="hour-minute-arc-end" cx="100" cy="100" r="2.4" />
+                  <circle class="arc-endpoint pair-minute-second" id="minute-second-arc-start" cx="100" cy="100" r="2.4" />
+                  <circle class="arc-endpoint pair-minute-second" id="minute-second-arc-end" cx="100" cy="100" r="2.4" />
+                  <circle class="arc-endpoint pair-second-hour" id="second-hour-arc-start" cx="100" cy="100" r="2.4" />
+                  <circle class="arc-endpoint pair-second-hour" id="second-hour-arc-end" cx="100" cy="100" r="2.4" />
+                </g>
+
+                <circle class="clock-center" cx="100" cy="100" r="5" />
+
+                <g class="arc-values" aria-hidden="true">
+                  <text class="arc-value pair-hour-minute" id="hour-minute-arc-value" x="100" y="100" text-anchor="middle" dominant-baseline="middle">0,0°</text>
+                  <text class="arc-value pair-minute-second" id="minute-second-arc-value" x="100" y="100" text-anchor="middle" dominant-baseline="middle">0,0°</text>
+                  <text class="arc-value pair-second-hour" id="second-hour-arc-value" x="100" y="100" text-anchor="middle" dominant-baseline="middle">0,0°</text>
+                </g>
+                </svg>
+                <div class="clock-readouts">
+                  <output class="clock-readout" id="clock-unix-timestamp" aria-label="Unix-Timestamp" aria-live="off">0</output>
+                  <output class="clock-readout clock-prime-readout" id="clock-prime-count" aria-label="Anzahl der Primzahlen" aria-live="off">0</output>
+                </div>
+              </div>
+
+            </div>
+
+            </section>
+
+            <section class="visualization-view" id="visualization-matrix" data-prime-view="battle" data-active="false" aria-hidden="true" aria-label="Echtzeit-Battle der zwölf Uhr-Teams">
+              <div class="battle-command">
+                <div class="battle-legend" aria-label="Einheiten und Markierungen">
+                  <span class="battle-legend-fighter">Bot</span>
+                  <span class="battle-legend-tank">Panzer</span>
+                  <span class="battle-legend-plane">Flugzeug</span>
+                  <span class="battle-legend-lane">Achsen = Gegenüber</span>
+                </div>
+              </div>
+              <div class="battle-layout">
+                <svg class="battle-arena" id="battle-arena" viewBox="0 0 200 200" role="img" aria-labelledby="battle-arena-title battle-arena-description">
+                  <title id="battle-arena-title">Endloses Battle der zwölf Uhrzahlen</title>
+                  <desc id="battle-arena-description">Zwölf Team-Basen mit Geschütztürmen und sechs Achsen zwischen gegenüberliegenden Uhrzahlen. Die Türme beschießen nahe Gegner automatisch. Basen haben 90 HP und regenerieren langsam nur oberhalb von 50 % HP und nicht unter Beschuss. Bei 0 HP werden sie dauerhaft zerstört und explodieren mit den Radien und dem Schaden der Prime-Bombe; die angreifende Basis erhält einen Punkt in ihrer Mitte. Einheiten greifen immer ihr gegenüberliegendes Team an und fangen Gegner auf ihrer vorwärts liegenden Achse im Erfassungsradius ab. Sekunden-Passagen spawnen Bot-Kämpfer, Minuten-Passagen Panzer und Stunden-Passagen Flugzeuge. Jede Basis startet zusätzlich mit einem Panzer und einem Flugzeug; global kommen minütlich ein Panzer und alle fünf Minuten ein Flugzeug hinzu. Teams mit weniger als drei Bots erhalten alle zehn Sekunden Nachschub bis zur Dreiergruppe; nach einem kompletten Bot-Verlust kommen sofort zwei Ersatz-Bots und die nicht unter Beschuss stehende Gegenüber-Basis heilt voll. Panzer besitzen eine Schutzhülle, die Teilschaden nach drei Sekunden regeneriert und nach vollständigem Bruch dauerhaft verloren geht. Wandernde Leuchtprojektile, Schusslinien, Muzzle-Flashes, Trefferfunken und Explosionen zeigen die tatsächlich berechneten Angriffe und Zerstörungen. Der einzelne 10.000-Volt-Sicherungskreis in der Mitte zeigt den zentrierten Countdown zur nächsten Primzahl und darf von keiner Einheit berührt werden. Die beiden umgebenden Ringe markieren Innen- und Außenradius der Prime-Explosion. Der Sicherungskreis blockiert Bewegungen und Schusslinien; Einheiten weichen ihm mit kleinem Sicherheitsabstand aus. Ein grüner Radarstrahl mit Nachleuchtfächer rotiert alle fünf Sekunden über den vollen Radius. Pro 15-Sekunden-Uhrfenster erscheinen räumlich verteilt und im 2,5-Sekunden-Raster gestaffelt zwei grün blinkende Bomben mit 2,5-Sekunden-Zünder sowie vier Health-Pakete, die nach zehn Sekunden verfallen und durch Explosionen im Blast-Radius sofort zerstört werden; Bots meiden Bomben beziehungsweise sammeln Pakete ein. Radar-Bomben verursachen auch an Basen im Blast-Radius 25 % ihres normalen Schadens.</desc>
+                  <defs id="battle-lane-defs"></defs>
+                  <circle class="battle-arena-background" cx="100" cy="100" r="98" />
+                  <path class="battle-crosshair" d="M 100 2 V 198 M 2 100 H 198" aria-hidden="true" />
+                  <circle class="battle-orbit" cx="100" cy="100" r="78" aria-hidden="true" />
+                  <circle class="battle-orbit battle-orbit-inner" cx="100" cy="100" r="38" aria-hidden="true" />
+                  <g id="battle-lane-layer" aria-hidden="true"></g>
+                  <g id="battle-prime-radius-layer" aria-hidden="true"></g>
+                  <g id="battle-radar-layer" aria-hidden="true"></g>
+                  <g id="battle-tracer-layer" aria-hidden="true"></g>
+                  <g id="battle-base-layer"></g>
+                  <g id="battle-unit-layer" aria-hidden="true"></g>
+                  <g id="battle-drop-layer" aria-hidden="true"></g>
+                  <g id="battle-effect-layer" aria-hidden="true"></g>
+                  <g id="battle-prime-layer" aria-hidden="true"></g>
+                </svg>
+                <div class="battle-sidebar">
+                  <section class="battle-ranking-panel" aria-labelledby="battle-ranking-title">
+                    <div class="battle-ranking-heading">
+                      <h3 id="battle-ranking-title">Ranking</h3>
+                      <span>Power · Kills · Spawns</span>
+                    </div>
+                    <div class="table-scroll battle-table-scroll">
+                      <table class="data-table battle-table battle-ranking-table">
+                        <thead><tr><th scope="col">#</th><th scope="col">Team</th><th scope="col">Kills</th><th scope="col" title="Alle Spawns inklusive Startformation und Recycling">Spawns</th><th scope="col" title="Aktive Bot-Kämpfer">Bots</th><th scope="col" title="Aktive Panzer / Flugzeuge">P/F</th><th scope="col" title="Basis-HP plus Einheiten-HP">Power</th><th scope="col" title="Regeneration plus Schildwiederherstellung">Heilung</th></tr></thead>
+                        <tbody id="battle-teams-body"></tbody>
+                      </table>
+                    </div>
+                  </section>
+                  <div class="stat-grid battle-stat-grid" role="group" aria-label="Globale Kampfstatistiken">
+                    <div><span>Einheiten</span><output id="battle-active" aria-live="off">0 / 156</output></div>
+                    <div><span>Kills</span><output id="battle-kills" aria-live="off">0</output></div>
+                    <div><span>Schüsse</span><output id="battle-shots" aria-live="off">0</output></div>
+                    <div><span>Trefferquote</span><output id="battle-accuracy" aria-live="off">–</output></div>
+                    <div><span>Schaden</span><output id="battle-damage" aria-live="off">0</output></div>
+                    <div><span>Basis-Schaden</span><output id="battle-base-damage" aria-live="off">0</output></div>
+                    <div><span>Schildbrüche</span><output id="battle-breaches" aria-live="off">0</output></div>
+                    <div><span>Recycelt</span><output id="battle-recycled" aria-live="off">0</output></div>
+                    <div title="Passive Regeneration plus Schildwiederherstellung"><span>Heilung</span><output id="battle-healing" aria-live="off">0</output></div>
+                    <div title="Tatsächliche Schüsse von Bots in 3er-Gruppen"><span>Squad-Feuer</span><output id="battle-squad" aria-live="off">0</output></div>
+                    <div title="Angriffe, die wegen weniger als drei nahen Bots nicht ausgeführt wurden"><span>Solo blockiert</span><output id="battle-squad-blocked" aria-live="off">0</output></div>
+                    <div title="Schüsse mit mindestens drei Bots auf demselben Ziel: +15 % Trefferchance"><span>Fokus-Schüsse</span><output id="battle-focus" aria-live="off">0</output></div>
+                    <div title="Treffer von hinten: +25 % Schaden"><span>Flanken-Treffer</span><output id="battle-flanking" aria-live="off">0</output></div>
+                    <div><span>Ø Basis-HP</span><output id="battle-average-base" aria-live="off">90,0</output></div>
+                    <div><span>Battle-Zeit</span><output id="battle-time" aria-live="off">00:00:00</output></div>
+                  </div>
+                  <section class="battle-feed-panel" aria-labelledby="battle-feed-title">
+                    <h3 id="battle-feed-title">Kampf-Feed</h3>
+                    <ol class="battle-feed" id="battle-feed" aria-live="off"></ol>
+                  </section>
+                </div>
+              </div>
+            </section>
+
+            <section class="visualization-view stats-view stats-section" id="visualization-distribution" data-prime-view="time" data-active="true" aria-hidden="false" aria-label="Passagen und Prime-Abstände">
+              <div class="section-heading stats-section-heading"><h2 id="distribution-title">Passagen</h2></div>
+              <div class="passage-summary">
+                <span id="passage-most">häufig –</span>
+                <span id="passage-least">selten –</span>
+                <span id="passage-never">nie –</span>
+                <span class="passage-rate" title="Std-Passagen in den letzten 60 Sekunden">Std <output id="passage-rate-hour">–</output></span>
+                <span class="passage-rate" title="Min-Passagen in den letzten 60 Sekunden">Min <output id="passage-rate-minute">–</output></span>
+                <span class="passage-rate" title="Sec-Passagen in den letzten 60 Sekunden">Sec <output id="passage-rate-second">–</output></span>
+              </div>
+              <figure class="prime-gap-visual distribution-prime-gap" aria-labelledby="prime-gap-title">
+
+                <div class="prime-gap-heading">
+
+                  <h3 id="prime-gap-title">Prime-Abstände</h3>
+
+                  <output id="prime-gap-latest" aria-live="off">–</output>
+
+                </div>
+
+                <div class="prime-gap-chart" id="prime-gap-chart" role="img" aria-label="Noch keine Prime-Abstände">
+
+                  <svg class="prime-gap-svg" viewBox="0 0 640 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+
+                    <defs>
+
+                      <linearGradient id="prime-gap-gradient" x1="0" y1="0" x2="0" y2="1">
+
+                        <stop offset="0%" stop-color="#c5f277" stop-opacity="0.35" />
+
+                        <stop offset="100%" stop-color="#c5f277" stop-opacity="0" />
+
+                      </linearGradient>
+
+                    </defs>
+
+                    <g class="prime-gap-grid">
+
+                      <line class="prime-gap-grid-line" x1="72" y1="16" x2="620" y2="16" />
+
+                      <line class="prime-gap-grid-line" x1="72" y1="61" x2="620" y2="61" />
+
+                      <line class="prime-gap-grid-line" x1="72" y1="106" x2="620" y2="106" />
+
+                      <line class="prime-gap-grid-line" x1="72" y1="152" x2="620" y2="152" />
+
+                    </g>
+
+                    <path class="prime-gap-area" id="prime-gap-area" d="" />
+
+                    <line class="prime-gap-average-line" id="prime-gap-average-line" x1="72" y1="152" x2="620" y2="152" visibility="hidden" />
+
+                    <path class="prime-gap-line" id="prime-gap-line" d="" />
+
+                    <circle class="prime-gap-point prime-gap-min-point" id="prime-gap-min-point" cx="0" cy="0" r="3" visibility="hidden">
+
+                      <title id="prime-gap-min-tooltip">–</title>
+
+                    </circle>
+
+                    <circle class="prime-gap-point prime-gap-max-point" id="prime-gap-max-point" cx="0" cy="0" r="3" visibility="hidden">
+
+                      <title id="prime-gap-max-tooltip">–</title>
+
+                    </circle>
+
+                    <circle class="prime-gap-point prime-gap-latest-point" id="prime-gap-latest-point" cx="0" cy="0" r="4" visibility="hidden">
+
+                      <title id="prime-gap-latest-tooltip">–</title>
+
+                    </circle>
+
+                    <g class="prime-gap-labels">
+
+                      <text class="prime-gap-label" id="prime-gap-max" x="66" y="20" text-anchor="end">max –</text>
+
+                      <text class="prime-gap-label prime-gap-average-label" id="prime-gap-average-label" x="66" y="152" text-anchor="end">Ø –</text>
+
+                      <text class="prime-gap-label" id="prime-gap-start" x="72" y="170" text-anchor="start"></text>
+
+                      <text class="prime-gap-label" id="prime-gap-end" x="620" y="170" text-anchor="end">neu</text>
+
+                    </g>
+
+                  </svg>
+
+                  <p class="prime-gap-empty" id="prime-gap-empty">Noch keine Abstände</p>
+
+                </div>
+
+              </figure>
+            </section>
+
+            <section class="visualization-view stats-view stats-section" id="visualization-live" data-prime-view="time" data-active="true" aria-hidden="false" aria-label="Verläufe">
+              <div class="section-heading stats-section-heading"><h2 id="live-title">Verläufe</h2></div>
+              <div class="visualization-note">
+                <div class="combined-legend" aria-label="Farben der Datenreihen">
+                  <span><span class="combined-swatch triangle" aria-hidden="true"></span>Dreieck %</span>
+                  <span><span class="combined-swatch passages" aria-hidden="true"></span>Passagen/min</span>
+                  <span><span class="combined-swatch prime" aria-hidden="true"></span>Prime/min</span>
+                </div>
+              </div>
+              <svg class="combined-chart" viewBox="0 0 100 36" preserveAspectRatio="none" role="img" aria-label="Dreiecksfläche, Passagen und Prime-Treffer als unabhängig normierte Zeitverläufe mit gestrichelten Sekundenmarkierungen">
+                <path class="combined-second-grid" id="combined-second-grid" d="" aria-hidden="true" />
+                <polyline class="combined-line triangle" id="combined-triangle-line" points="" />
+                <polyline class="combined-line passages" id="combined-passage-line" points="" />
+                <polyline class="combined-line prime" id="combined-prime-line" points="" />
+              </svg>
+              <div class="table-scroll combined-table-scroll">
+                <table class="data-table combined-table">
+                  <thead><tr><th scope="col">Messung</th><th scope="col">Aktuell</th><th scope="col">Δ</th><th scope="col">Ø Δ</th><th scope="col">Min Δ</th><th scope="col">Max Δ</th></tr></thead>
+                  <tbody id="combined-table-body"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="visualization-view stats-view stats-section dynamics-panel compact-panel" id="visualization-dynamics" data-prime-view="time" data-active="true" aria-hidden="false" aria-labelledby="dynamics-title">
+              <div class="section-heading">
+                <h2 id="dynamics-title">Dynamik</h2>
+              </div>
+              <div class="stat-grid speed-grid">
+                <div><span>Std</span><output id="speed-hour">–</output></div>
+                <div><span>Min</span><output id="speed-minute">–</output></div>
+                <div><span>Sec</span><output id="speed-second">–</output></div>
+                <div><span>Δ Std–Min</span><output id="relative-hour-minute">–</output></div>
+                <div><span>Δ Min–Sec</span><output id="relative-minute-second">–</output></div>
+                <div><span>Δ Sec–Std</span><output id="relative-second-hour">–</output></div>
+              </div>
+              <div class="compact-events" aria-label="Nächste Uhr-Ereignisse">
+                <div class="compact-event compact-event-header"><span>Paar</span><span>Nächster Winkel</span><span>Gleiche Richtung</span></div>
+                <div class="compact-event"><span>Std–Min</span><output id="event-hour-minute">–</output><output id="shared-hour-minute">–</output></div>
+                <div class="compact-event"><span>Min–Sec</span><output id="event-minute-second">–</output><output id="shared-minute-second">–</output></div>
+                <div class="compact-event"><span>Sec–Std</span><output id="event-second-hour">–</output><output id="shared-second-hour">–</output></div>
+              </div>
+            </section>
+
+            <section class="visualization-view stats-view stats-section prime-history" id="prime-history-panel" data-prime-view="time" data-active="true" aria-hidden="false" aria-labelledby="prime-history-title">
+              <div class="section-heading">
+                <h2 id="prime-history-title">Prime-Verlauf</h2>
+                <div class="header-actions">
+                  <span class="prime-history-empty" id="prime-history-empty">Noch keine Treffer</span>
+                </div>
+              </div>
+              <div class="prime-history-layout">
+                <div class="stat-grid prime-stat-grid">
+                  <div><span>Ø Abstand</span><output id="prime-gap-average">–</output></div>
+                  <div><span>Min Abstand</span><output id="prime-gap-minimum">–</output></div>
+                  <div><span>Max Abstand</span><output id="prime-gap-maximum">–</output></div>
+                  <div><span>Session</span><output id="session-duration">00:00</output></div>
+                  <div><span>Treffer/h</span><output id="prime-per-hour">–</output></div>
+                  <div><span>Treffer/min</span><output id="prime-per-minute">–</output></div>
+                </div>
+                <div class="table-scroll history-scroll" id="prime-history-scroll">
+                  <table class="data-table prime-table">
+                    <thead><tr><th scope="col">Unix</th><th scope="col">Zeit</th><th scope="col">Abstand</th></tr></thead>
+                    <tbody id="prime-history-body"></tbody>
+                  </table>
+                </div>
+
+                <section class="timeline-track prime-timeline-track" aria-labelledby="prime-timeline-title">
+                  <h3 id="prime-timeline-title">Prime · reale Zeit</h3>
+                  <div class="timeline-list" id="prime-timeline"></div>
+                </section>
+              </div>
+            </section>
+          </div>
+        </section>
+
+      </section>
+
+      <section class="card astro-card" data-page="astro" aria-label="Astro" aria-hidden="true" hidden>
+        <div class="section-heading area-heading">
+          <span class="astro-meta" id="astro-reference">UTC</span>
+        </div>
+        <p class="game-intro"><span class="intro-planet planet-saturn" title="Samstag · Runde abschließen mit: Himmelslesung">7 · ♄ Saturn</span> Astro rechnet die echten Himmelsstellungen für den gewählten Zeitpunkt aus — Bahnen, Aspekte und Mondphasen, auf deren Void-of-Course-Phasen der SLOT BOT wettet.</p>
+
+        <div class="visualization-tabs astro-tabs" role="group" aria-label="Astro-Ansicht für Astronomie und Astrologie auswählen">
+          <button type="button" data-astro-target="orbits" aria-pressed="true" aria-controls="astro-orbits-view astro-fortune-view astro-events-view astro-positions-view">Bahnen</button>
+          <button type="button" data-astro-target="aspects" aria-pressed="false" aria-controls="astro-aspects-view astro-moon-view">Aspekte &amp; Mond</button>
+          <button type="button" data-astro-target="sky" aria-pressed="false" aria-controls="astro-riseset-view astro-houses-view astro-eclipse-view">Himmel &amp; Häuser</button>
+          <button type="button" data-astro-target="chart" aria-pressed="false" aria-controls="astro-chart-view astro-dynamics-view">Chart &amp; Dynamik</button>
+        </div>
+
+        <div class="visualization-stage astro-stage">
+          <section class="visualization-view astro-view" id="astro-orbits-view" data-astro-view="orbits" data-sub-label="Bahnen" data-active="true" aria-hidden="false" aria-label="Planetenbahnen im Tierkreis">
+            <div class="astro-orbits-layout">
+              <div class="astro-orbits-stage" id="astro-orbits-stage" role="img" aria-label="3D-Planetenbahnen im Tierkreis mit Aspekt-Abstandslinien und Zeichengrenzen-Hinweisen"></div>
+            </div>
+          </section>
+          <section class="visualization-view astro-view" id="astro-fortune-view" data-astro-view="orbits" data-sub-label="Deutung" data-active="false" aria-hidden="true" aria-label="Konstellations-Deutung">
+            <aside class="astro-fortune-panel" aria-labelledby="astro-fortune-title">
+              <div class="astro-fortune-head">
+                <h2 id="astro-fortune-title">Konstellations-Deutung</h2>
+              </div>
+              <div class="astro-fortune-text">
+                <h3 class="astro-fortune-headline" id="astro-fortune-headline">–</h3>
+                <div class="astro-fortune-body" id="astro-fortune-body"></div>
+              </div>
+              <div class="astro-fortune-bausteine">
+                <h4 class="astro-fortune-subhead">Passende Bausteine</h4>
+                <ul class="astro-fortune-highlights" id="astro-fortune-highlights"></ul>
+              </div>
+            </aside>
+          </section>
+          <section class="visualization-view astro-view" id="astro-events-view" data-astro-view="orbits" data-sub-label="Ereignisse" data-active="false" aria-hidden="true" aria-label="Astro-Ereignisse">
+            <section class="astro-overview compact-panel" aria-labelledby="astro-overview-title">
+              <div class="section-heading">
+                <h2 id="astro-overview-title">Ereignisse</h2>
+              </div>
+              <div class="astro-overview-layout">
+                <div class="stat-grid astro-stat-grid">
+                  <div><span id="astro-quarter-label">Quartal</span><output id="astro-quarter-countdown">–</output></div>
+                  <div><span>Neumond</span><output id="astro-new-moon-countdown">–</output></div>
+                  <div><span>Vollmond</span><output id="astro-full-moon-countdown">–</output></div>
+                  <div><span>Sonne auf</span><output id="astro-sun-rise-countdown">–</output></div>
+                  <div><span>Sonne unter</span><output id="astro-sun-set-countdown">–</output></div>
+                  <div><span>Sonnenmittag</span><output id="astro-noon-countdown">–</output></div>
+                  <div><span>Tageslänge</span><output id="astro-day-length">–</output></div>
+                  <div><span id="astro-next-aspect-label">Nächster Aspekt</span><output id="astro-next-aspect-countdown">–</output></div>
+                </div>
+                <div class="compact-trends" aria-label="Höhe und Azimut mit Trend">
+                  <div class="compact-event compact-event-header"><span>Körper</span><span>Alt</span><span>Az</span></div>
+                  <div class="compact-event"><span>Sonne</span><output id="trend-sun-alt">–</output><output id="trend-sun-az">–</output></div>
+                  <div class="compact-event"><span>Mond</span><output id="trend-moon-alt">–</output><output id="trend-moon-az">–</output></div>
+                </div>
+                <section class="timeline-track astro-timeline-track" aria-labelledby="astro-timeline-title">
+                  <h3 id="astro-timeline-title">Nächste · <span id="timeline-astro-year">2221</span> UTC</h3>
+                  <div class="timeline-list" id="astro-timeline"></div>
+                </section>
+              </div>
+            </section>
+            <section class="omen-panel compact-panel" aria-labelledby="omen-events-title">
+              <div class="section-heading omen-heading">
+                <div>
+                  <span class="omen-kicker">Konstellations-Orakel</span>
+                  <h2 id="omen-events-title">Symbolischer Fokus</h2>
+                </div>
+              </div>
+              <div class="omen-layout">
+                <svg class="omen-wheel" id="omen-events-wheel" viewBox="0 0 200 200" role="img" aria-labelledby="omen-events-wheel-title">
+                  <title id="omen-events-wheel-title">Tierkreisrad mit der aktuellen Elemente- und Modalitätenverteilung</title>
+                  <circle class="omen-wheel-bg" cx="100" cy="100" r="96" />
+                  <g id="omen-events-wheel-layer"></g>
+                </svg>
+                <div class="omen-content" id="omen-events-content"></div>
+              </div>
+            </section>
+          </section>
+
+          <section class="visualization-view astro-view" id="astro-positions-view" data-astro-view="orbits" data-sub-label="Positionen" data-active="false" aria-hidden="true" aria-label="Astro-Positionen">
+            <section class="astro-section" id="astro-positions-panel" aria-labelledby="astro-positions-title">
+              <div class="section-heading">
+                <h2 id="astro-positions-title">Positionen</h2>
+              </div>
+              <div id="astro-positions-content">
+                <div class="table-scroll astro-scroll">
+                  <table class="data-table astro-table">
+                    <thead><tr><th scope="col">Körper</th><th scope="col">Geo λ</th><th scope="col">Geo β</th><th scope="col">Geo AU</th><th scope="col">Helio λ</th><th scope="col">Helio AU</th><th scope="col">Alt</th><th scope="col">Az</th></tr></thead>
+                    <tbody id="astro-positions-body"></tbody>
+                  </table>
+                </div>
+                <p class="astro-meta" id="astro-time"></p>
+              </div>
+            </section>
+            <section class="omen-panel compact-panel" aria-labelledby="omen-positions-title">
+              <div class="section-heading omen-heading">
+                <div>
+                  <span class="omen-kicker">Tropischer Tierkreis</span>
+                  <h2 id="omen-positions-title">Zeichen &amp; Dekane</h2>
+                </div>
+              </div>
+              <div class="omen-layout">
+                <svg class="omen-wheel" id="omen-positions-wheel" viewBox="0 0 200 200" role="img" aria-labelledby="omen-positions-wheel-title">
+                  <title id="omen-positions-wheel-title">Zwölf Zeichen mit den zehn berechneten Himmelskörperpositionen</title>
+                  <circle class="omen-wheel-bg" cx="100" cy="100" r="96" />
+                  <g id="omen-positions-wheel-layer"></g>
+                </svg>
+                <div class="omen-content" id="omen-positions-content"></div>
+              </div>
+            </section>
+          </section>
+
+          <section class="visualization-view astro-view" id="astro-aspects-view" data-astro-view="aspects" data-sub-label="Aspekte" data-active="false" aria-hidden="true" aria-label="Astro-Aspekte">
+            <section class="omen-panel compact-panel" aria-labelledby="omen-aspects-title">
+              <div class="section-heading omen-heading">
+                <div>
+                  <span class="omen-kicker">Aspektmuster</span>
+                  <h2 id="omen-aspects-title">Spannungs- und Flussmuster</h2>
+                </div>
+              </div>
+              <div class="omen-layout">
+                <svg class="omen-wheel" id="omen-aspects-wheel" viewBox="0 0 200 200" role="img" aria-labelledby="omen-aspects-wheel-title">
+                  <title id="omen-aspects-wheel-title">Tierkreisrad mit den stärksten aktiven Aspektverbindungen</title>
+                  <circle class="omen-wheel-bg" cx="100" cy="100" r="96" />
+                  <g id="omen-aspects-wheel-layer"></g>
+                </svg>
+                <div class="omen-content" id="omen-aspects-content"></div>
+              </div>
+            </section>
+            <section class="astro-section" id="astro-aspects-panel" aria-labelledby="astro-aspects-title">
+              <div class="section-heading">
+                <h2 id="astro-aspects-title">Aspekte</h2>
+              </div>
+              <details class="astro-table-details">
+                <summary>Tabelle</summary>
+                <div class="table-scroll" id="astro-aspects-content">
+                  <table class="data-table">
+                    <thead><tr><th scope="col">Paar</th><th scope="col">Δλ</th><th scope="col">Himmel</th><th scope="col" title="Nächster Haupaspekt und seine winklige Abweichung">Aspekt · Orb</th></tr></thead>
+                    <tbody id="astro-aspects-body"></tbody>
+                  </table>
+                </div>
+              </details>
+            </section>
+          </section>
+
+          <section class="visualization-view astro-view" id="astro-moon-view" data-astro-view="aspects" data-sub-label="Mond" data-active="false" aria-hidden="true" aria-label="Monddaten">
+            <section class="omen-panel compact-panel" aria-labelledby="omen-moon-title">
+              <div class="section-heading omen-heading">
+                <div>
+                  <span class="omen-kicker">Mondzyklen</span>
+                  <h2 id="omen-moon-title">Phase &amp; Void of Course</h2>
+                </div>
+              </div>
+              <div class="omen-layout">
+                <svg class="omen-wheel" id="omen-moon-wheel" viewBox="0 0 200 200" role="img" aria-labelledby="omen-moon-wheel-title">
+                  <title id="omen-moon-wheel-title">Mondposition, Beleuchtungsring und nächster Zeichenwechsel</title>
+                  <circle class="omen-wheel-bg" cx="100" cy="100" r="96" />
+                  <g id="omen-moon-wheel-layer"></g>
+                </svg>
+                <div class="omen-content" id="omen-moon-content"></div>
+              </div>
+            </section>
+            <section class="astro-section" id="astro-moon-panel" aria-labelledby="astro-moon-title">
+              <div class="section-heading">
+                <h2 id="astro-moon-title">Mond</h2>
+              </div>
+              <details class="astro-table-details">
+                <summary>Tabelle</summary>
+                <div class="table-scroll" id="astro-moon-content">
+                  <table class="data-table"><tbody id="astro-moon-body"></tbody></table>
+                </div>
+              </details>
+            </section>
+          </section>
+
+          <section class="visualization-view astro-view" id="astro-riseset-view" data-astro-view="sky" data-sub-label="Auf/Untergang" data-active="false" aria-hidden="true" aria-label="Aufgänge und Untergänge">
+            <section class="omen-panel compact-panel" aria-labelledby="omen-riseset-title">
+              <div class="section-heading omen-heading">
+                <div>
+                  <span class="omen-kicker">Planetare Stunden</span>
+                  <h2 id="omen-riseset-title">Chaldäischer Stundenring</h2>
+                </div>
+              </div>
+              <div class="omen-layout">
+                <svg class="omen-wheel" id="omen-riseset-wheel" viewBox="0 0 200 200" role="img" aria-labelledby="omen-riseset-wheel-title">
+                  <title id="omen-riseset-wheel-title">Zwölf Stunden des aktuellen Tags- oder Nachtabschnitts mit Herrscherwechsel</title>
+                  <circle class="omen-wheel-bg" cx="100" cy="100" r="96" />
+                  <g id="omen-riseset-wheel-layer"></g>
+                </svg>
+                <div class="omen-content" id="omen-riseset-content"></div>
+              </div>
+            </section>
+            <section class="astro-section" id="astro-riseset-panel" aria-labelledby="astro-riseset-title">
+              <div class="section-heading">
+                <h2 id="astro-riseset-title">Auf / Untergang</h2>
+              </div>
+              <details class="astro-table-details">
+                <summary>Tabelle</summary>
+                <div class="table-scroll astro-scroll" id="astro-riseset-content">
+                  <table class="data-table">
+                    <thead><tr><th scope="col">Körper</th><th scope="col">Aufgang</th><th scope="col">Untergang</th><th scope="col">Nächstes</th><th scope="col">Sichtbar</th></tr></thead>
+                    <tbody id="astro-riseset-body"></tbody>
+                  </table>
+                </div>
+              </details>
+            </section>
+          </section>
+
+          <section class="visualization-view astro-view" id="astro-houses-view" data-astro-view="sky" data-sub-label="Häuser" data-active="false" aria-hidden="true" aria-label="Aszendent, MC und Häuser">
+            <div class="astro-extended-content" id="astro-houses-content"></div>
+          </section>
+          <section class="visualization-view astro-view" id="astro-eclipse-view" data-astro-view="sky" data-sub-label="Finsternisse" data-active="false" aria-hidden="true" aria-label="Finsternisse">
+            <section class="omen-panel compact-panel" aria-labelledby="omen-eclipse-title">
+              <div class="section-heading omen-heading">
+                <div>
+                  <span class="omen-kicker">Mundane Astrologie</span>
+                  <h2 id="omen-eclipse-title">Finsternis-Fokus</h2>
+                </div>
+              </div>
+              <div class="omen-layout">
+                <svg class="omen-wheel" id="omen-eclipse-wheel" viewBox="0 0 200 200" role="img" aria-labelledby="omen-eclipse-wheel-title">
+                  <title id="omen-eclipse-wheel-title">Sonne und Mond am Peak der nächsten berechneten Finsternis</title>
+                  <circle class="omen-wheel-bg" cx="100" cy="100" r="96" />
+                  <g id="omen-eclipse-wheel-layer"></g>
+                </svg>
+                <div class="omen-content" id="omen-eclipse-content"></div>
+              </div>
+            </section>
+            <section class="astro-section" id="astro-eclipse-panel" aria-labelledby="astro-eclipse-title">
+              <div class="section-heading">
+                <h2 id="astro-eclipse-title">Finsternisse</h2>
+              </div>
+              <details class="astro-table-details">
+                <summary>Tabelle</summary>
+                <div class="table-scroll" id="astro-eclipse-content">
+                  <table class="data-table">
+                    <thead><tr><th scope="col">Ereignis</th><th scope="col">Art</th><th scope="col">Peak</th><th scope="col">Info</th></tr></thead>
+                    <tbody id="astro-eclipse-body"></tbody>
+                  </table>
+                </div>
+              </details>
+            </section>
+          </section>
+          <section class="visualization-view astro-view" id="astro-dynamics-view" data-astro-view="chart" data-sub-label="Dynamik" data-active="false" aria-hidden="true" aria-label="Retrogradphasen, Deklination und Transit-Kalender">
+            <div class="astro-extended-content" id="astro-dynamics-content"></div>
+          </section>
+          <section class="visualization-view astro-view" id="astro-chart-view" data-astro-view="chart" data-sub-label="Chart" data-active="false" aria-hidden="true" aria-label="Würden, Rezeptionen, Chartformen und Mittelpunkte">
+            <div class="astro-extended-content" id="astro-chart-content"></div>
+          </section>
+        </div>
+        <p class="astro-error" id="astro-error" role="status" hidden>Astro-Daten nicht verfügbar.</p>
+      </section>
+
+      <section class="card traffic-card cruiser-card" data-page="traffic" aria-label="Chaos Cruiser" aria-hidden="true" hidden>
+        <p class="cruiser-intro"><span class="intro-planet planet-mars" title="Dienstag · Runde abschließen mit: Datenlieferung">3 · ♂ Mars</span> Drei Autos sammeln in Echtzeit mit Sensoren Zufallsdaten im Wasteland und müssen sie innerhalb von 90 Sekunden zur Basis „Doomsday Radio“ bringen.</p>
+        <div class="cruiser-tabs" role="tablist" aria-label="Chaos-Cruiser-Bereiche">
+          <button type="button" class="cruiser-tab" data-cruiser-tab="spiel" role="tab" aria-selected="true">Spiel</button>
+          <button type="button" class="cruiser-tab" data-cruiser-tab="flotte" role="tab" aria-selected="false">Flotte</button>
+          <button type="button" class="cruiser-tab" data-cruiser-tab="log" role="tab" aria-selected="false">Log</button>
+        </div>
+        <section class="cruiser-panel" data-cruiser-panel="spiel" role="tabpanel" aria-label="Spiel">
+          <div class="cruiser-toolbar" role="group" aria-label="Status">
+            <output id="cruiser-weather">Wetter: Klar</output>
+            <output id="cruiser-laser" data-phase="idle">Drohnen scharf</output>
+            <output id="cruiser-score">0 Punkte</output>
+            <output id="cruiser-dumps">0 Lieferungen</output>
+            <output id="cruiser-message" role="status" hidden></output>
+          </div>
+          <div class="cruiser-stage-wrap">
+            <div id="cruiser-stage" aria-label="3D-Wasteland mit Doomsday Radio, Autos und Drohnen"></div>
+          </div>
+        </section>
+        <section class="cruiser-panel" data-cruiser-panel="flotte" role="tabpanel" aria-label="Fahrzeugstatus" hidden>
+          <div class="cruiser-fleet-layout">
+            <div class="cruiser-car-status" id="cruiser-car-status" role="group" aria-label="Fahrzeugstatus"></div>
+            <div class="cruiser-fleet-preview">
+              <div class="cruiser-fleet-preview-stage" id="cruiser-fleet-preview-stage" role="img" aria-label="3D-Modell des gewaehlten Autos"></div>
+              <output class="cruiser-fleet-preview-label" id="cruiser-fleet-preview-label">–</output>
+              <p class="cruiser-fleet-preview-hint">Klick auf ein Auto zeigt sein 3D-Modell rotierend in groß.</p>
+            </div>
+          </div>
+        </section>
+        <section class="cruiser-panel" data-cruiser-panel="log" role="tabpanel" aria-label="Ereignis-Log" hidden>
+          <div class="cruiser-log-layout">
+            <ol class="cruiser-feed" id="cruiser-feed" aria-live="off"></ol>
+            <div class="cruiser-log-stats" id="cruiser-log-stats" role="group" aria-label="Gesammelte Stats"></div>
+          </div>
+        </section>
+      </section>
+
+      <section class="card rat-aim-card" data-page="rat-aim" aria-label="Rat-Aim" aria-hidden="true" hidden>
+        <p class="game-intro"><span class="intro-planet planet-mercury" title="Mittwoch · Runde abschließen mit: Salve aus vier Schüssen">4 · ☿ Merkur</span> Laufratten rennen in vier Seilrädern und bewegen so die Vorrichtung, die im Rhythmus des Abzugs auf die leicht schwebende Zielscheibe schießt — in der Auswertung siehst du, wie treffsicher die Schüsse sind.</p>
+
+        <div class="rat-tabs" role="tablist" aria-label="Rat-Aim-Bereiche">
+          <button type="button" class="rat-tab" data-rat-tab="arena" role="tab" aria-selected="true">Arena</button>
+          <button type="button" class="rat-tab" data-rat-tab="analysis" role="tab" aria-selected="false">Auswertung</button>
+        </div>
+
+        <section class="rat-panel" data-rat-panel="arena" role="tabpanel" aria-label="Arena">
+          <section class="rat-scene-panel" id="rat-scene-panel" aria-label="Szene">
+            <svg class="rat-aim-scene" id="rat-aim-scene" viewBox="0 0 1000 500" role="img" aria-label="Hamsterräder mit Laufratten, Seile, Vorrichtung und schwebende Zielscheibe mit Treffern">
+              <g id="rat-scene-static-layer"></g>
+              <g id="rat-target-shot-layer"></g>
+              <g id="rat-rope-layer"></g>
+              <g id="rat-rotor-layer"></g>
+              <g id="rat-runner-layer"></g>
+              <g id="rat-gun-layer"></g>
+              <g id="rat-shot-layer"></g>
+            </svg>
+          </section>
+
+        </section>
+
+        <section class="rat-panel" data-rat-panel="analysis" role="tabpanel" aria-label="Auswertung" hidden>
+          <div class="rat-stats-grid">
+            <span class="rat-stat"><span>Schuss</span><output id="rat-stat-count" title="Schüsse">0</output></span>
+            <span class="rat-stat"><span>Ø X</span><output id="rat-stat-average-x" title="Mittlere X-Abweichung">–</output></span>
+            <span class="rat-stat"><span>Ø Y</span><output id="rat-stat-average-y" title="Mittlere Y-Abweichung">–</output></span>
+            <span class="rat-stat"><span>Ø Radius</span><output id="rat-stat-average-radius" title="Mittlerer Radius">–</output></span>
+            <span class="rat-stat"><span>Streuung Ø</span><output id="rat-stat-stddev" title="Radiale Standardabweichung">–</output></span>
+            <span class="rat-stat"><span>CEP</span><output id="rat-stat-cep" title="Radius der besten 50 Prozent">–</output></span>
+            <span class="rat-stat"><span>Trefferquote</span><output id="rat-stat-hitrate" title="Anteil Schüsse auf der Scheibe">–</output></span>
+            <span class="rat-stat"><span>Entropie</span><output id="rat-stat-entropy" title="Shannon-Entropie der Ring-Verteilung">–</output></span>
+            <progress class="rat-entropy-bar" id="rat-entropy-bar" max="1" value="0" aria-label="Normierte Entropie"></progress>
+          </div>
+
+          <div class="rat-analysis-grid">
+            <div class="rat-analysis-col">
+              <section class="rat-scatter-panel" aria-label="Streudiagramm mit Schussreihe">
+                <svg class="rat-scatter" id="rat-scatter" viewBox="-70 -70 140 140" role="img" aria-label="Streudiagramm der Treffer, in Schussreihenfolge verbunden">
+                  <g id="rat-scatter-static-layer"></g>
+                  <g id="rat-scatter-line-layer"></g>
+                  <g id="rat-scatter-shot-layer"></g>
+                </svg>
+              </section>
+
+              <section class="rat-sequence-panel" aria-label="Radius-Verlauf">
+                <h2 class="rat-panel-title">Radius-Verlauf</h2>
+                <svg class="rat-sequence" id="rat-sequence" viewBox="0 0 600 150" role="img" aria-label="Radius der Schüsse in Schussreihenfolge über Ring-Bändern mit Referenzlinien">
+                  <g id="rat-sequence-layer"></g>
+                </svg>
+              </section>
+            </div>
+
+            <div class="rat-analysis-col rat-analysis-col-side">
+              <section class="rat-hist-panel" aria-label="Ring-Verteilung">
+                <h2 class="rat-panel-title">Ring-Verteilung</h2>
+                <div class="rat-histogram" id="rat-ring-histogram"></div>
+              </section>
+
+              <section class="rat-table-panel" aria-label="Schussprotokoll">
+                <h2 class="rat-panel-title">Schussprotokoll</h2>
+                <div class="rat-table-scroll">
+                  <table class="rat-shot-table">
+                    <tbody id="rat-shot-body"></tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section class="card race-card" data-page="race" aria-label="Motoradschweine" aria-hidden="true" hidden>
+        <p class="race-intro"><span class="intro-planet planet-jupiter" title="Donnerstag · Runde abschließen mit: Rennende">6 · ♃ Jupiter</span> Sechs Schweine ziehen Streitwagen durch die Ödlandarena — vier Runden, Windschatten und kluge Kraft-Einteilung entscheiden das Rennen, auf dessen Sieger der SLOT BOT wettet.</p>
+
+        <div class="race-hud" role="group" aria-label="Rennen-Status">
+          <div><span>Phase</span><output id="race-phase" aria-live="off">Startvorbereitung</output></div>
+          <div><span>Countdown</span><output id="race-countdown" aria-live="off">–</output></div>
+          <div><span>Rennen</span><output id="race-number" aria-live="off">1</output></div>
+          <div><span>Sieger</span><output id="race-winner" aria-live="off" data-active="false">Noch kein Sieger</output></div>
+          <div><span>Flagge</span><output id="race-flag" aria-live="off" data-active="false">Grün</output></div>
+        </div>
+        <p class="race-message" id="race-message" role="status" hidden></p>
+
+        <div class="race-tabs" id="race-tabs" role="tablist" aria-label="Rennen-Bereiche"></div>
+        <div class="race-panels" id="race-panels">
+          <section class="race-panel" data-race-panel="arena" role="tabpanel" aria-label="Arena">
+            <section class="race-scene-panel" id="race-scene-panel" aria-label="3D-Ödlandarena">
+            </section>
+          </section>
+          <section class="race-panel" data-race-panel="protokoll" role="tabpanel" aria-label="Rennen-Protokoll" hidden>
+            <section class="race-events-panel" aria-labelledby="race-events-title">
+              <h2 id="race-events-title">Rennen-Protokoll</h2>
+              <ul class="race-events" id="race-events" aria-live="off"></ul>
+            </section>
+          </section>
+        </div>
+      </section>
+
+      <section class="card shakespeare-card" data-page="shakespeare" aria-label="Shakespeare Monkey" aria-hidden="true" hidden>
+        <p class="game-intro"><span class="intro-planet planet-venus" title="Freitag · Runde abschließen mit: Wort-Treffer">5 · ♀ Venus</span> Fünf Cyberpunk-Affen hämmern nach dem Infinite-Monkey-Theorem auf Tastaturen, bis Shakespeares Wörter erkannt werden — kurze 3×, mittlere 10×, dann lange seltene; der SLOT BOT wettet auf die Treffer-Zeitpunkte.</p>
+
+        <div class="shakespeare-tabs" role="tablist" aria-label="Shakespeare-Bereiche">
+          <button type="button" class="shakespeare-tab" data-shakespeare-tab="affen" role="tab" aria-selected="true">Affen</button>
+          <button type="button" class="shakespeare-tab" data-shakespeare-tab="gesamtwerk" role="tab" aria-selected="false">Gesamtwerk</button>
+        </div>
+        <div class="shakespeare-layout" data-shakespeare-panel="affen" role="tabpanel" aria-label="Affen bei der Arbeit">
+          <div class="shakespeare-stage" id="shakespeare-stage" role="img" aria-label="Düsteres Pentagramm als blutgefüllte Rille im Steinboden, umgeben von Kerzen, Nebel und fünf Cyberpunk-Affen an Tastaturen"></div>
+          <div class="shakespeare-panel">
+            <div class="stat-grid shakespeare-stats" role="group" aria-label="Ritual-Statistiken">
+              <div><span>Wörter</span><output id="shakespeare-words" aria-live="off">0</output></div>
+              <div><span>Buchstaben</span><output id="shakespeare-letters" aria-live="off">0</output></div>
+              <div><span>Verschiedene Wörter</span><output id="shakespeare-distinct" aria-live="off">0</output></div>
+              <div><span>Längstes Wort</span><output id="shakespeare-longest" aria-live="off">–</output></div>
+              <div><span>Ø Wort-Abstand</span><output id="shakespeare-avg-gap" aria-live="off">–</output></div>
+              <div><span>Letzter Abstand</span><output id="shakespeare-last-gap" aria-live="off">–</output></div>
+              <div><span>Seit letztem Wort</span><output id="shakespeare-since-word" aria-live="off">0 s</output></div>
+              <div><span>Kette (Puffer)</span><output id="shakespeare-buffer" aria-live="off">–</output></div>
+              <div><span>Wörter pro Minute</span><output id="shakespeare-wpm" aria-live="off">–</output></div>
+              <div><span>Umlaut-Treffer</span><output id="shakespeare-umlaut" aria-live="off">0</output></div>
+            </div>
+            <div class="shakespeare-topwords">
+              <span>Top-Wörter</span>
+              <ol id="shakespeare-topwords"></ol>
+            </div>
+            <div class="shakespeare-recent">
+              <span>Letzte Wörter</span>
+              <ol id="shakespeare-recent"></ol>
+            </div>
+            <div class="shakespeare-monkey-bars">
+              <span>Buchstaben pro Affe</span>
+              <div id="shakespeare-monkey-bars"></div>
+            </div>
+            <div class="shakespeare-monkey-stats" id="shakespeare-monkey-stats" role="group" aria-label="Beiträge pro Affe (vollendete Wörter)"></div>
+          </div>
+        </div>
+
+        <section class="shakespeare-corpus" id="shakespeare-corpus" data-shakespeare-panel="gesamtwerk" role="tabpanel" aria-label="Gesamtwerk Fortschritt" hidden>
+          <div class="corpus-head">
+            <span class="corpus-title" id="shakespeare-corpus-title">Gesamtwerk Fortschritt</span>
+            <output id="shakespeare-corpus-percent" aria-live="off">0,000000 %</output>
+          </div>
+          <div class="corpus-overall">
+            <div class="corpus-bar"><div class="corpus-bar-fill" id="shakespeare-corpus-fill"></div></div>
+            <output id="shakespeare-corpus-pieces" aria-live="off">0 / 0 Wörter geschrieben</output>
+          </div>
+          <p class="corpus-hint">Die Affen schreiben Shakespeares Gesamtwerk Wort für Wort nach. Jedes erkannte Wort füllt das nächste offene Puzzle-Teil — hier siehst du, welche Wörter in welchem Werk und welcher Szene schon geschrieben sind.</p>
+          <div class="corpus-works" id="shakespeare-corpus-works" role="group" aria-label="Werke und Szenen des Gesamtwerks"></div>
+        </section>
+      </section>
+
+      <section class="card killcoin-card" data-page="killcoin" aria-label="Nagelbrett" aria-hidden="true" hidden>
+        <p class="game-intro"><span class="intro-planet planet-moon" title="Montag · Runde abschließen mit: Coin-Landung">2 · ☽ Mond</span> Alle 30 Sekunden fällt ein Kill-Coin durchs Nagelbrett — gerade Nägel entscheiden 50/50, krumme lenken 66/33 in ihre Richtung, und der SLOT BOT wettet auf die Seite, in der er landet.</p>
+
+        <div class="killcoin-layout">
+          <div class="killcoin-stage-wrap">
+            <div class="killcoin-stage" id="killcoin-stage" role="img" aria-label="Nagelbrett: Ein Coin fällt durch Nägel in einen von zwei Behältern"></div>
+            <div class="killcoin-countdown" id="killcoin-countdown" aria-live="off">
+              <span class="killcoin-countdown-label" id="killcoin-countdown-label">Nächster Coin</span>
+              <span class="killcoin-countdown-value" id="killcoin-countdown-value">–</span>
+              <div class="killcoin-countdown-bar"><div class="killcoin-countdown-fill" id="killcoin-countdown-fill"></div></div>
+            </div>
+          </div>
+          <div class="killcoin-panel">
+            <div class="stat-grid killcoin-stats" role="group" aria-label="Nagelbrett-Statistiken">
+              <div><span>Coins</span><output id="killcoin-total" aria-live="off">0</output></div>
+              <div><span class="killcoin-dot killcoin-dot-left" title="Links"></span><output id="killcoin-left" aria-live="off">0</output></div>
+              <div><span class="killcoin-dot killcoin-dot-right" title="Rechts"></span><output id="killcoin-right" aria-live="off">0</output></div>
+              <div><span>Anteil</span><output id="killcoin-share" aria-live="off">–</output></div>
+              <div><span>Serie</span><output id="killcoin-streak" aria-live="off">–</output></div>
+              <div><span>Nächster Coin</span><output id="killcoin-next" aria-live="off">–</output></div>
+              <div><span>Letzter Coin</span><output id="killcoin-last" aria-live="off">–</output></div>
+              <div><span>Status</span><output id="killcoin-phase" aria-live="off">–</output></div>
+            </div>
+            <div class="killcoin-nailstats">
+              <div class="killcoin-nailstats-head">
+                <span class="killcoin-nailstats-label">Nagel-Statistik</span>
+                <span class="killcoin-nailstats-totals" id="killcoin-nail-totals">–</span>
+              </div>
+              <div class="killcoin-nail-grid" id="killcoin-nail-grid" role="img" aria-label="Treffer und Ablenkrichtung pro Nagel"></div>
+              <div class="killcoin-nail-legend">
+                <span class="killcoin-nail-legend-item"><span class="killcoin-dot killcoin-dot-left"></span>L <output id="killcoin-nail-left" aria-live="off">0</output></span>
+                <span class="killcoin-nail-legend-item"><span class="killcoin-dot killcoin-dot-right"></span>R <output id="killcoin-nail-right" aria-live="off">0</output></span>
+                <span class="killcoin-nail-legend-item">Richtung = Ziel <output id="killcoin-nail-match" aria-live="off">–</output></span>
+              </div>
+            </div>
+            <div class="killcoin-dist" role="img" aria-label="Verteilung Links/Rechts">
+              <div class="killcoin-dist-bar">
+                <div class="killcoin-dist-left" id="killcoin-dist-left"></div>
+                <div class="killcoin-dist-right" id="killcoin-dist-right"></div>
+              </div>
+            </div>
+            <div class="killcoin-history-wrap">
+              <div class="killcoin-history-label">Letzte Landungen</div>
+              <div class="killcoin-history" id="killcoin-history" aria-live="off"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+    </main>
+    <div class="kutte-confirm-overlay" id="kutte-confirm" role="dialog" aria-modal="true" aria-labelledby="kutte-confirm-title" hidden>
+      <div class="kutte-confirm-box">
+        <div class="kutte-confirm-title" id="kutte-confirm-title">Kutte wirklich zurückholen?</div>
+        <div class="kutte-confirm-message" id="kutte-confirm-message"></div>
+        <div class="kutte-confirm-actions">
+          <button type="button" class="kutte-confirm-button kutte-confirm-ok" id="kutte-confirm-ok">OK</button>
+          <button type="button" class="kutte-confirm-button kutte-confirm-cancel" id="kutte-confirm-cancel">Abbrechen</button>
+        </div>
+      </div>
+    </div>
+    <noscript>JavaScript erforderlich.</noscript>
+  </body>
+</html>

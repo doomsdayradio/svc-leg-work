@@ -1,0 +1,788 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const CruiserGame = require("../cruiser.js");
+
+// Deterministische Zufallsfolge: konstante Werte oder zyklische Sequenz.
+function constant(value) {
+  return () => value;
+}
+
+function sequence(values) {
+  let index = 0;
+  return () => values[index++ % values.length];
+}
+
+// Simuliert Sekunden in kleinen Schritten und sammelt alle Ereignisse.
+function run(state, seconds, rng, dt = 0.1) {
+  const events = [];
+  let elapsed = 0;
+  while (elapsed < seconds) {
+    events.push(...CruiserGame.update(state, dt, rng));
+    elapsed += dt;
+  }
+  return events;
+}
+
+function car(state, id = "car-1") {
+  return CruiserGame.findCar(state, id);
+}
+
+test("createState: drei Autos an der Basis, klares Wetter", () => {
+  const state = CruiserGame.createState();
+  assert.equal(state.cars.length, 3);
+  assert.deepEqual(state.cars.map((c) => c.name), ["Rostfalle", "Staubteufel", "Chromschwein"]);
+  for (const c of state.cars) {
+    assert.equal(c.status, "base");
+    assert.equal(c.x, 0);
+    assert.equal(c.z, 0);
+  }
+  assert.equal(state.weather.type, "clear");
+  assert.equal(state.score, 0);
+});
+
+test("Bot schickt die Autos nach der Service-Zeit automatisch los", () => {
+  const state = CruiserGame.createState();
+  const events = run(state, 7, constant(0.5));
+  const departs = events.filter((event) => event.kind === "depart");
+  assert.equal(departs.length, 3, "alle drei Autos ruecken aus");
+  for (const c of state.cars) {
+    assert.equal(c.status, "out");
+    assert.equal(c.sensors.length, 2, "zwei Sensoren auto-ausgeruestet");
+    assert.ok(c.tripTime >= 0);
+  }
+});
+
+test("Autos sammeln mit Sensoren Daten waehrend der Fahrt", () => {
+  const state = CruiserGame.createState();
+  run(state, 8, constant(0.5));
+  const out = state.cars.filter((c) => c.status === "out" || c.status === "returning");
+  assert.ok(out.length > 0, "mindestens ein Auto unterwegs");
+  const withCargo = out.filter((c) => c.cargo > 0 || c.cargoValue > 0);
+  assert.ok(withCargo.length > 0, "Daten wurden gesammelt");
+});
+
+test("sensorFactor: Zonen und Terrain steuern die Ausbeute", () => {
+  assert.equal(CruiserGame.sensorFactor("radio", "mast1", "road"), 0, "Mast stoert Funk");
+  assert.equal(CruiserGame.sensorFactor("radio", "ruine", "road"), 1, "Ruine liefert Funk");
+  assert.equal(CruiserGame.sensorFactor("radiation", "rad1", "road"), 1);
+  assert.equal(CruiserGame.sensorFactor("radiation", "wild", "road"), 0.15);
+  assert.equal(CruiserGame.sensorFactor("tire", "wild", "gravel"), 1);
+  assert.equal(CruiserGame.sensorFactor("tire", "wild", "road"), 0.4);
+  assert.equal(CruiserGame.sensorFactor("visibility", "fog", "road"), 1);
+  assert.equal(CruiserGame.sensorFactor("visibility", "wild", "road"), 0.4);
+});
+
+test("Wetter wechselt nach Ablauf und wird als Ereignis gemeldet", () => {
+  const state = CruiserGame.createState();
+  state.weather.endsAt = 0;
+  const events = CruiserGame.update(state, 0.1, constant(0));
+  const weather = events.find((event) => event.kind === "weather");
+  assert.ok(weather, "Wetter-Ereignis");
+  assert.equal(weather.weather, "sandstorm");
+  assert.equal(state.weather.type, "sandstorm");
+  const snapshot = CruiserGame.getSnapshot(state);
+  assert.equal(snapshot.weather.label, "Sandsturm");
+  assert.ok(snapshot.weather.secondsLeft > 0);
+});
+
+test("Säureregen schadet unterwegs befindlichen Autos", () => {
+  const state = CruiserGame.createState();
+  state.weather = { type: "acid", endsAt: 999 };
+  run(state, 7, constant(0.5)); // Autos ruecken aus
+  const target = state.cars.find((c) => c.status === "out");
+  assert.ok(target, "Auto unterwegs");
+  const before = target.damage;
+  run(state, 2, constant(0.5));
+  assert.ok(target.damage > before, "Saeure macht Schaden");
+});
+
+test("Drohnen-Laser: Warnung, dann Einschlag mit Schaden im Radius", () => {
+  const state = CruiserGame.createState();
+  const target = car(state);
+  target.status = "out";
+  target.x = -70;
+  target.z = 45;
+  target.from = "sand";
+  target.to = "rad2";
+  target.progress = 0.5;
+  target.sensors = ["radiation"];
+  target.tripTime = 5;
+  // Laser direkt auf die Warngphase kurz vor dem Ende setzen.
+  state.laser.active = {
+    satIndex: 0,
+    target: { x: -70, z: 45, carId: null },
+    phase: "warning",
+    endsAt: state.time + 0.05,
+  };
+  const events = CruiserGame.update(state, 0.1, constant(0.5));
+  const fired = events.find((event) => event.kind === "laserFired");
+  assert.ok(fired, "Laser feuert");
+  assert.ok(fired.hits.some((hit) => hit.carId === "car-1"), "Auto im Radius getroffen");
+  assert.ok(target.damage > 0, "Schaden angekommen");
+  assert.equal(state.laser.active.phase, "firing");
+});
+
+test("Laser-Warnung wird angekündigt, wenn der Countdown ablaeuft", () => {
+  const state = CruiserGame.createState();
+  state.laser.nextAt = 0;
+  const events = CruiserGame.update(state, 0.1, constant(0.5));
+  const warning = events.find((event) => event.kind === "laserWarning");
+  assert.ok(warning, "Warnung emitted");
+  assert.equal(state.laser.active.phase, "warning");
+  const snapshot = CruiserGame.getSnapshot(state);
+  assert.equal(snapshot.laser.phase, "warning");
+  assert.ok(snapshot.laser.secondsLeft > 0);
+});
+
+test("Laser kann ein Auto zerstoeren (Loss-Ereignis) oder kaputt machen", () => {
+  // Zerstoerung: rng < 0.25
+  const doomed = CruiserGame.createState();
+  const victim = car(doomed);
+  victim.status = "out";
+  victim.x = 0;
+  victim.z = -45;
+  victim.damage = 95;
+  victim.tripTime = 5;
+  doomed.laser.active = {
+    satIndex: 0,
+    target: { x: 0, z: -45, carId: null },
+    phase: "warning",
+    endsAt: doomed.time + 0.05,
+  };
+  const events = CruiserGame.update(doomed, 0.1, constant(0.1));
+  assert.equal(victim.status, "destroyed");
+  assert.ok(events.some((event) => event.kind === "loss" && event.carId === "car-1"));
+
+  // Kaputt (Reparatur): rng >= 0.25
+  const broken = CruiserGame.createState();
+  const patient = car(broken);
+  patient.status = "out";
+  patient.x = 0;
+  patient.z = -45;
+  patient.damage = 95;
+  patient.tripTime = 5;
+  broken.laser.active = {
+    satIndex: 0,
+    target: { x: 0, z: -45, carId: null },
+    phase: "warning",
+    endsAt: broken.time + 0.05,
+  };
+  CruiserGame.update(broken, 0.1, constant(0.5));
+  assert.equal(patient.status, "broken");
+  assert.ok(patient.repairTimer > 0, "Reparatur laeuft");
+});
+
+test("Kaputtes Auto wird repariert und kehrt mit der Ladung zurueck", () => {
+  const state = CruiserGame.createState();
+  const patient = car(state);
+  patient.status = "broken";
+  patient.repairTimer = 0.05;
+  patient.cargo = 30;
+  patient.cargoValue = 50;
+  patient.damage = 100;
+  const events = CruiserGame.update(state, 0.1, constant(0.5));
+  assert.equal(patient.status, "returning");
+  assert.equal(patient.damage, 25, "Reparatur stellt Schaden wieder her");
+  assert.equal(patient.cargo, 30, "Ladung bleibt erhalten");
+  assert.ok(events.some((event) => event.kind === "repair"));
+});
+
+test("Zerstoertes Auto wird nach der Respawn-Zeit neu gebaut", () => {
+  const state = CruiserGame.createState();
+  const victim = car(state);
+  victim.status = "destroyed";
+  victim.respawnTimer = 0.05;
+  const events = CruiserGame.update(state, 0.1, constant(0.5));
+  assert.equal(victim.status, "base");
+  assert.equal(victim.damage, 0);
+  assert.ok(events.some((event) => event.kind === "spawn"));
+});
+
+test("Deadline: zu spaete Rueckkehr laesst die Daten verfallen", () => {
+  const state = CruiserGame.createState();
+  const late = car(state);
+  late.status = "out";
+  late.from = "wild";
+  late.to = "rad1";
+  late.progress = 0.5;
+  late.tripTime = CruiserGame.TRIP_LIMIT - 0.05;
+  late.cargo = 40;
+  late.cargoValue = 60;
+  late.sensors = ["radio"];
+  const events = CruiserGame.update(state, 0.1, constant(0.5));
+  const timeout = events.find((event) => event.kind === "timeout");
+  assert.ok(timeout, "Timeout-Ereignis");
+  assert.equal(timeout.lost, 60);
+  assert.equal(late.cargo, 0, "Ladung verfallen");
+  assert.equal(late.status, "returning", "Auto kehrt leer zurueck");
+});
+
+test("Bot kehrt bei voller Ladung, hohem Schaden und nahender Deadline zurueck", () => {
+  const full = CruiserGame.createState();
+  const a = car(full);
+  a.status = "out";
+  a.from = "wild";
+  a.to = "rad1";
+  a.progress = 0.5;
+  a.tripTime = 10;
+  a.cargo = CruiserGame.CARGO_CAP;
+  a.sensors = ["radio"];
+  CruiserGame.update(full, 0.1, constant(0.5));
+  assert.equal(a.status, "returning", "Laderaum voll");
+
+  const damaged = CruiserGame.createState();
+  const b = car(damaged);
+  b.status = "out";
+  b.from = "wild";
+  b.to = "rad1";
+  b.progress = 0.5;
+  b.tripTime = 10;
+  b.damage = CruiserGame.RETURN_DAMAGE;
+  b.sensors = ["radio"];
+  CruiserGame.update(damaged, 0.1, constant(0.5));
+  assert.equal(b.status, "returning", "Schaden zu hoch");
+
+  const late = CruiserGame.createState();
+  const c = car(late);
+  c.status = "out";
+  c.from = "wild";
+  c.to = "rad1";
+  c.progress = 0.5;
+  c.tripTime = CruiserGame.TRIP_LIMIT - 10;
+  c.sensors = ["radio"];
+  CruiserGame.update(late, 0.1, constant(0.5));
+  assert.equal(c.status, "returning", "Deadline naehert sich");
+});
+
+test("Rueckkehr an der Basis dumpt die Daten und schreibt Punkte gut", () => {
+  const state = CruiserGame.createState();
+  const home = car(state);
+  home.status = "returning";
+  home.from = "wild";
+  home.to = "base";
+  home.progress = 0.9;
+  home.tripTime = 10;
+  home.cargo = 50;
+  home.cargoValue = 80;
+  home.sensors = ["radio"];
+  const events = CruiserGame.update(state, 0.5, constant(0.5));
+  const dump = events.find((event) => event.kind === "dump");
+  assert.ok(dump, "Dump-Ereignis");
+  assert.equal(dump.carId, "car-1");
+  assert.ok(dump.amount >= 80, "Tiefenwert wird gutgeschrieben");
+  assert.ok(state.score >= 80, "Punkte erhoeht");
+  assert.equal(state.totalDumped, 1);
+  assert.equal(home.status, "base");
+  assert.equal(home.cargo, 0);
+});
+
+test("recallCar funkt ein unterwegs befindliches Auto zurueck", () => {
+  const state = CruiserGame.createState();
+  const target = car(state);
+  target.status = "out";
+  target.from = "wild";
+  target.to = "rad1";
+  target.progress = 0.5;
+  target.tripTime = 10;
+  const result = CruiserGame.recallCar(state, "car-1");
+  assert.equal(result.ok, true);
+  assert.equal(target.status, "returning");
+  // Ereignis bleibt bis zum naechsten Update erhalten.
+  const events = CruiserGame.update(state, 0.1, constant(0.5));
+  assert.ok(events.some((event) => event.kind === "return"));
+
+  const again = CruiserGame.recallCar(state, "car-1");
+  assert.equal(again.ok, false, "kehrendes Auto nicht noch einmal zurueckrufbar");
+  assert.equal(CruiserGame.recallCar(state, "car-99").ok, false, "unbekanntes Auto");
+});
+
+test("applyBoost repariert Schaden an der Flotte (Cross-App)", () => {
+  const state = CruiserGame.createState();
+  const target = car(state);
+  target.status = "out";
+  target.damage = 50;
+  CruiserGame.applyBoost(state, 10);
+  assert.equal(target.damage, 40);
+});
+
+test("Serialize/Restore: Punkte und Lieferungen ueberleben", () => {
+  const state = CruiserGame.createState();
+  state.score = 500;
+  state.totalDumped = 7;
+  const raw = CruiserGame.serializeState(state);
+  const fresh = CruiserGame.createState();
+  CruiserGame.restoreState(fresh, JSON.parse(JSON.stringify(raw)));
+  assert.equal(fresh.score, 500);
+  assert.equal(fresh.totalDumped, 7);
+  // Defensive Restore mit Altformat/Muell.
+  const other = CruiserGame.createState();
+  assert.doesNotThrow(() => CruiserGame.restoreState(other, null));
+  assert.doesNotThrow(() => CruiserGame.restoreState(other, { score: "vocab" }));
+  assert.equal(other.score, 0);
+});
+
+test("getSnapshot liefert alles fuer View und 3D", () => {
+  const state = CruiserGame.createState();
+  run(state, 7, constant(0.5));
+  const snapshot = CruiserGame.getSnapshot(state);
+  assert.equal(snapshot.cars.length, 3);
+  assert.ok(snapshot.weather.label.length > 0);
+  assert.equal(snapshot.laser.phase, "idle");
+  assert.ok(snapshot.laser.secondsLeft >= 0);
+  assert.equal(snapshot.nodes.length, CruiserGame.NODES.length);
+  assert.equal(snapshot.edges.length, CruiserGame.EDGES.length);
+  const first = snapshot.cars[0];
+  assert.ok(typeof first.x === "number" && typeof first.z === "number");
+  assert.ok(typeof first.heading === "number");
+  assert.ok(first.secondsLeft >= 0 && first.secondsLeft <= CruiserGame.TRIP_LIMIT);
+  assert.ok(typeof first.hopsToBase === "number");
+  assert.ok(Array.isArray(first.sensorLabels));
+  assert.equal(first.cargoCap, CruiserGame.CARGO_CAP);
+  assert.equal(first.tripLimit, CruiserGame.TRIP_LIMIT);
+});
+
+test("update mit dt=0 tut nichts und gibt keine Ereignisse", () => {
+  const state = CruiserGame.createState();
+  assert.deepEqual(CruiserGame.update(state, 0, constant(0.5)), []);
+  assert.equal(state.time, 0);
+});
+
+test("Langlauf: die Flotte liefert regelmaessig Daten ab ohne einzugreifen", () => {
+  const state = CruiserGame.createState();
+  // 3 Minuten Simulation mit wechselnder Zufallsfolge.
+  const rng = sequence([0.1, 0.4, 0.7, 0.2, 0.9, 0.3, 0.6, 0.8]);
+  const events = run(state, 180, rng, 0.25);
+  const dumps = events.filter((event) => event.kind === "dump" && event.amount > 0);
+  assert.ok(dumps.length > 0, "mindestens eine erfolgreiche Lieferung in 3 Minuten");
+  assert.ok(state.score > 0, "Punkte entstanden");
+  assert.ok(state.totalDumped >= 1);
+  // Kein Auto haengt dauerhaft in einem kaputten Zustand fest.
+  for (const c of state.cars) {
+    assert.notEqual(c.status, "destroyed", "Respawn funktioniert");
+  }
+});
+
+test("Drohnen haben eigene Umlaufbahnen mit eigenem Tempo", () => {
+  const state = CruiserGame.createState();
+  assert.equal(state.satellites.length, 2);
+  const [sat1, sat2] = state.satellites;
+  assert.notEqual(sat1.radius, sat2.radius, "unterschiedliche Bahnradien");
+  assert.notEqual(sat1.height, sat2.height, "unterschiedliche Bahnhoehen");
+  assert.notEqual(sat1.tilt, sat2.tilt, "unterschiedliche Bahnneigungen");
+  assert.notEqual(sat1.speed, sat2.speed, "unterschiedliche Tempi");
+  const snapshot = CruiserGame.getSnapshot(state);
+  assert.equal(snapshot.satellites.length, 2);
+  for (const sat of snapshot.satellites) {
+    assert.ok(typeof sat.radius === "number" && sat.radius > 0);
+    assert.ok(typeof sat.height === "number" && sat.height > 0);
+    assert.ok(typeof sat.tilt === "number");
+    assert.ok(typeof sat.speed === "number");
+  }
+});
+
+test("Wetter beeinflusst das Tempo der Drohnenbahnen", () => {
+  const state = CruiserGame.createState();
+  state.weather = { type: "sandstorm", endsAt: 999 }; // satSpeedMul 0.7
+  const sat = state.satellites[0];
+  const before = sat.angle;
+  CruiserGame.update(state, 0.1, constant(0.5));
+  const moved = sat.angle - before;
+  const expected = sat.speed * 0.7 * 0.1;
+  assert.ok(Math.abs(moved - expected) < 1e-9, `Bahn-Tempo skaliert mit Wetter (${moved} vs ${expected})`);
+});
+
+test("Nebel streut die Laser-Ziele staerker als klares Wetter", () => {
+  function targetWith(weatherType) {
+    const state = CruiserGame.createState();
+    state.weather = { type: weatherType, endsAt: 999 };
+    const target = car(state);
+    target.status = "out";
+    target.from = "base";
+    target.to = "wild";
+    target.progress = 0.5;
+    target.x = 10;
+    target.z = 10;
+    state.laser.nextAt = 0;
+    // rng: 0.1 (Auto-Chance), 0 (Auto-Wahl), 0.9/0.1 (Streu-Offsets)
+    const events = CruiserGame.update(state, 0.1, sequence([0.1, 0, 0.9, 0.1]));
+    const warning = events.find((event) => event.kind === "laserWarning");
+    assert.ok(warning, "Laser-Warnung emitted");
+    return warning;
+  }
+  const clear = targetWith("clear");
+  const fog = targetWith("fog");
+  const clearDist = Math.hypot(clear.x - 10, clear.z - 10);
+  const fogDist = Math.hypot(fog.x - 10, fog.z - 10);
+  assert.ok(clearDist <= 14, `klar: Ziel bleibt im Treffradius (${clearDist})`);
+  assert.ok(fogDist > 14, `Nebel: Ziel streut aus dem Treffradius (${fogDist})`);
+  assert.ok(fogDist > clearDist, "Nebel streut staerker");
+});
+
+test("Schlechtes Wetter verhindert die Auto-Zielerfassung haeufiger", () => {
+  function carTargeted(weatherType) {
+    const state = CruiserGame.createState();
+    state.weather = { type: weatherType, endsAt: 999 };
+    const target = car(state);
+    target.status = "out";
+    target.from = "base";
+    target.to = "wild";
+    target.progress = 0.5;
+    state.laser.nextAt = 0;
+    // rng 0.2: bei Klar (Chance 0.35) wird das Auto Ziel, im Nebel (0.146) nicht.
+    const events = CruiserGame.update(state, 0.1, sequence([0.2, 0, 0.5, 0.5]));
+    const warning = events.find((event) => event.kind === "laserWarning");
+    return Boolean(warning && warning.carId);
+  }
+  assert.equal(carTargeted("clear"), true);
+  assert.equal(carTargeted("fog"), false);
+});
+
+test("Snapshot meldet Wetter-Faktoren fuer Autos, Sats und Laser", () => {
+  const state = CruiserGame.createState();
+  state.weather = { type: "fog", endsAt: 999 };
+  const snapshot = CruiserGame.getSnapshot(state);
+  assert.equal(snapshot.weather.speedMul, 0.75);
+  assert.equal(snapshot.weather.satSpeedMul, 1);
+  assert.equal(snapshot.weather.laserScatterMul, 2.4);
+});
+
+test("Strassennetz: drei Korridore, alle Knoten erreichbar", () => {
+  const edgeIds = new Set(CruiserGame.EDGES.map((e) => [e.a, e.b].sort().join("|")));
+  for (const required of ["base|wild", "rad1|wild", "rad2|sand", "base|pass", "pass|rad1",
+    "base|mast1", "mast1|ruine", "fog|gravel", "fog|rad2"]) {
+    assert.ok(edgeIds.has(required), `Kante ${required} fehlt`);
+  }
+  for (const node of CruiserGame.NODES) {
+    if (node.id === "base") {
+      continue;
+    }
+    assert.ok(CruiserGame.hopsToBase(node.id) >= 1, `${node.id} von der Basis erreichbar`);
+  }
+  // Nebelbruch liegt tief (3 Hops) — hoechster Wertfaktor der Karte.
+  assert.equal(CruiserGame.hopsToBase("fog"), 3);
+  assert.equal(CruiserGame.hopsToBase("rad1"), 2);
+  assert.equal(CruiserGame.hopsToBase("rad2"), 2);
+});
+
+test("Mast-Abkuerzung ist kuerzer, aber fuer Funkrauschen taub", () => {
+  const viaMast = CruiserGame.euclid("base", "mast1") + CruiserGame.euclid("mast1", "ruine");
+  const viaWild = CruiserGame.euclid("base", "wild") + CruiserGame.euclid("wild", "ruine");
+  assert.ok(viaMast < viaWild, `Mast-Route (${viaMast}) kuerzer als Wild-Route (${viaWild})`);
+  // Aber die Anfahrt zum Mast liefert fuer Funkrauschen nichts.
+  assert.equal(CruiserGame.sensorFactor("radio", "mast1", "road"), 0);
+  assert.equal(CruiserGame.sensorFactor("radio", "ruine", "road"), 1);
+  assert.equal(CruiserGame.sensorFactor("radio", "wild", "road"), 1);
+});
+
+test("Ost-Korridor: Nadeloehr schnell, Nord-Umweg reifenfreundlich", () => {
+  const viaPass = CruiserGame.euclid("base", "pass") + CruiserGame.euclid("pass", "rad1");
+  const viaWild = CruiserGame.euclid("base", "wild") + CruiserGame.euclid("wild", "rad1");
+  assert.ok(viaPass < viaWild, `Nadeloehr (${viaPass}) schneller als Umweg (${viaWild})`);
+  // Der Umweg wild—rad1 hat Sand-Terrain: Reifensensor vollgas.
+  const detour = CruiserGame.EDGES.find((e) => [e.a, e.b].sort().join("|") === "rad1|wild");
+  assert.equal(detour.terrain, "sand");
+  assert.equal(CruiserGame.sensorFactor("tire", "rad1", detour.terrain), 1);
+  // Und das Ziel ist Strahlungszone: Zerfallsmesser vollgas.
+  assert.equal(CruiserGame.sensorFactor("radiation", "rad1", "road"), 1);
+});
+
+test("Glutkessel hat zwei Anfahrten mit unterschiedlicher Sensor-Synergie", () => {
+  // Ueber Sandsenke: Reifen-Korridor (Sand-Terrain auf sand—rad2).
+  const sandLeg = CruiserGame.EDGES.find((e) => [e.a, e.b].sort().join("|") === "rad2|sand");
+  assert.equal(sandLeg.terrain, "sand");
+  assert.equal(CruiserGame.sensorFactor("tire", "rad2", sandLeg.terrain), 1);
+  // Ueber Funkruine: Funk-Korridor (Ziel ruins auf sand—ruine).
+  const ruineLeg = CruiserGame.EDGES.find((e) => [e.a, e.b].sort().join("|") === "ruine|sand");
+  assert.equal(CruiserGame.sensorFactor("radio", "ruine", ruineLeg.terrain), 1);
+  // Ziel selbst ist Strahlungszone.
+  assert.equal(CruiserGame.sensorFactor("radiation", "rad2", "road"), 1);
+});
+
+test("edgeCurveInfo: deterministische, symmetrische Kurven statt Geraden", () => {
+  const CruiserGame = require("../cruiser.js");
+  const info = CruiserGame.edgeCurveInfo("base", "wild");
+  const again = CruiserGame.edgeCurveInfo("base", "wild");
+  assert.deepEqual(info.points, again.points, "deterministisch (Cache)");
+  assert.equal(info.a < info.b, true, "kanonische Richtung (sortiert)");
+  // Endpunkte treffen die Knoten.
+  const nodeA = CruiserGame.findNode(info.a);
+  const nodeB = CruiserGame.findNode(info.b);
+  const first = info.points[0];
+  const last = info.points[info.points.length - 1];
+  assert.ok(Math.abs(first.x - nodeA.x) < 1e-9 && Math.abs(first.z - nodeA.z) < 1e-9);
+  assert.ok(Math.abs(last.x - nodeB.x) < 1e-9 && Math.abs(last.z - nodeB.z) < 1e-9);
+  // Die Kurve weicht von der Geraden ab (nicht gradlinig).
+  const direct = CruiserGame.euclid(info.a, info.b);
+  assert.ok(info.length > direct, "Kurve ist laenger als die Luftlinie");
+  let maxDeviation = 0;
+  for (const point of info.points) {
+    const t = Math.hypot(point.x - nodeA.x, point.z - nodeA.z) / direct;
+    const lerpX = nodeA.x + (nodeB.x - nodeA.x) * t;
+    const lerpZ = nodeA.z + (nodeB.z - nodeA.z) * t;
+    maxDeviation = Math.max(maxDeviation, Math.hypot(point.x - lerpX, point.z - lerpZ));
+  }
+  assert.ok(maxDeviation > 1.5, `spuerbare Kurve (Abweichung ${maxDeviation.toFixed(2)})`);
+  // Symmetrie: Rueckrichtung nutzt dieselbe Kurve rückwärts.
+  const forward = CruiserGame.pointOnEdge(info.a, info.b, 0.3);
+  const backward = CruiserGame.pointOnEdge(info.b, info.a, 0.7);
+  assert.ok(Math.abs(forward.x - backward.x) < 1e-9 && Math.abs(forward.z - backward.z) < 1e-9,
+    "gleiche Kurve in beide Richtungen");
+});
+
+test("Hindernisse: keine Strassenkurve durchfaehrt ein Hindernis", () => {
+  const CruiserGame = require("../cruiser.js");
+  assert.ok(CruiserGame.OBSTACLES.length >= 10, "genuegend Hindernisse");
+  for (const obstacle of CruiserGame.OBSTACLES) {
+    // Abstand zu allen Knoten (Autos fahren in Knoten ein).
+    for (const node of CruiserGame.NODES) {
+      const d = Math.hypot(node.x - obstacle.x, node.z - obstacle.z);
+      assert.ok(d >= 6, `${obstacle.id} zu nah an Knoten ${node.id} (${d.toFixed(2)})`);
+    }
+    // Abstand zu allen Kantenkurven: die Fahrbahn muss frei bleiben.
+    for (const edge of CruiserGame.EDGES) {
+      const info = CruiserGame.edgeCurveInfo(edge.a, edge.b);
+      for (const p of info.points) {
+        const d = Math.hypot(p.x - obstacle.x, p.z - obstacle.z);
+        assert.ok(d >= obstacle.r + 1.2, `${obstacle.id} wird von Kante ${info.key} durchfahren (d=${d.toFixed(2)})`);
+      }
+    }
+  }
+});
+
+test("getSnapshot enthaelt die Hindernisse fuer die 3D-Szene", () => {
+  const CruiserGame = require("../cruiser.js");
+  const state = CruiserGame.createState();
+  const snapshot = CruiserGame.getSnapshot(state);
+  assert.equal(snapshot.obstacles.length, CruiserGame.OBSTACLES.length);
+  assert.ok(snapshot.obstacles.every((o) => typeof o.x === "number" && typeof o.z === "number" && typeof o.type === "string" && typeof o.r === "number"));
+});
+
+test("pointOnEdge: Endpunkte, Richtung und Bogenlaengen-Parameter", () => {
+  const CruiserGame = require("../cruiser.js");
+  const start = CruiserGame.pointOnEdge("base", "pass", 0);
+  const nodeBase = CruiserGame.findNode("base");
+  assert.ok(Math.abs(start.x - nodeBase.x) < 1e-9 && Math.abs(start.z - nodeBase.z) < 1e-9, "t=0 am Startknoten");
+  const end = CruiserGame.pointOnEdge("base", "pass", 1);
+  const nodePass = CruiserGame.findNode("pass");
+  assert.ok(Math.abs(end.x - nodePass.x) < 1e-9 && Math.abs(end.z - nodePass.z) < 1e-9, "t=1 am Zielknoten");
+  // Rueckrichtung: t=0 startet am anderen Knoten.
+  const reverseStart = CruiserGame.pointOnEdge("pass", "base", 0);
+  assert.ok(Math.abs(reverseStart.x - nodePass.x) < 1e-9, "Rueckfahrt startet am Pass");
+  // Heading zeigt grob vom Start zum Ziel.
+  const mid = CruiserGame.pointOnEdge("base", "pass", 0.5);
+  const dx = nodePass.x - nodeBase.x;
+  const dz = nodePass.z - nodeBase.z;
+  const dot = Math.cos(mid.heading) * dx + Math.sin(mid.heading) * dz;
+  assert.ok(dot > 0, "Kurs zeigt zum Ziel");
+});
+
+test("groundHeight: sanfte, beschraenkte Wellen mit Ausblendung am Rand", () => {
+  const CruiserGame = require("../cruiser.js");
+  let maxAbs = 0;
+  for (let x = -120; x <= 120; x += 7) {
+    for (let z = -120; z <= 120; z += 7) {
+      const h = CruiserGame.groundHeight(x, z);
+      maxAbs = Math.max(maxAbs, Math.abs(h));
+      // Glattheit: kleiner Schritt -> kleine Hoehenaenderung.
+      const h2 = CruiserGame.groundHeight(x + 0.5, z);
+      assert.ok(Math.abs(h2 - h) < 0.35, `sanfter Gradient bei ${x},${z}`);
+    }
+  }
+  assert.ok(maxAbs > 1 && maxAbs < 3.5, `leichte Erhebungen (max ${maxAbs.toFixed(2)})`);
+  assert.equal(CruiserGame.groundHeight(500, 500), 0, "ausserhalb der Area flach");
+  assert.equal(CruiserGame.groundHeight(0, 0), CruiserGame.groundHeight(0, 0), "deterministisch");
+});
+
+test("Strassensperren: erscheinen, laufen ab und erzwingen Umleitungen", () => {
+  const CruiserGame = require("../cruiser.js");
+  const state = CruiserGame.createState();
+  let seed = 42;
+  const rng = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  // 120 Sekunden simulieren: Sperren muessen auftauchen und wieder verschwinden.
+  let sawClosure = false;
+  let sawClosureEnd = false;
+  const kinds = new Set();
+  for (let step = 0; step < 240; step += 1) {
+    const events = CruiserGame.update(state, 0.5, rng);
+    for (const event of events) {
+      kinds.add(event.kind);
+      if (event.kind === "closure") {
+        sawClosure = true;
+      }
+      if (event.kind === "closure-end") {
+        sawClosureEnd = true;
+      }
+    }
+  }
+  assert.ok(sawClosure, "mindestens eine Strassensperre verhaengt");
+  assert.ok(sawClosureEnd, "Sperren laufen wieder ab");
+  assert.ok(kinds.has("closure"), "Closure-Events werden emittiert");
+  // Snapshot exponiert aktive Sperren mit Restzeit.
+  const snapshot = CruiserGame.getSnapshot(state);
+  assert.ok(Array.isArray(snapshot.closures), "Snapshot enthaelt closures-Array");
+  for (const closure of snapshot.closures) {
+    assert.ok(closure.secondsLeft >= 0 && closure.a && closure.b, "Sperre mit Endpunkten und Restzeit");
+  }
+  // Routing meidet gesperrte Kanten.
+  const key = CruiserGame.edgeKey("base", "pass");
+  state.closures[key] = state.time + 60;
+  assert.equal(CruiserGame.isEdgeClosed(state, key), true);
+  const blocked = CruiserGame.shortestPath("base", "rad1", (k) => CruiserGame.isEdgeClosed(state, k));
+  const open = CruiserGame.shortestPath("base", "rad1");
+  assert.ok(blocked.length >= open.length, "Umleitung ist nicht kuerzer");
+  const usesBlockedEdge = blocked.some((node, index) => index > 0
+    && CruiserGame.edgeKey(blocked[index - 1], node) === key);
+  assert.equal(usesBlockedEdge, false, "Route nutzt die gesperrte Kante nicht");
+  // Wenn alles gesperrt ist, faellt das Routing auf den Normalfall zurueck.
+  for (const edge of CruiserGame.EDGES) {
+    state.closures[CruiserGame.edgeKey(edge.a, edge.b)] = state.time + 60;
+  }
+  const desperate = CruiserGame.shortestPath("base", "rad1", (k) => CruiserGame.isEdgeClosed(state, k));
+  assert.ok(Array.isArray(desperate), "Routing bleibt funktionsfaehig");
+});
+
+test("Regel: Kein U-Turn — pickNextNode waehlt nie die Ankunfts-Kante", () => {
+  const state = CruiserGame.createState();
+  const car = state.cars[0];
+  car.status = CruiserGame.STATUS.OUT;
+  car.from = "wild";
+  car.to = "ruine";
+  car.sensors = ["tire"];
+  let seed = 5;
+  const rng = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  for (let i = 0; i < 50; i += 1) {
+    const next = CruiserGame.pickNextNode(state, car, rng, "wild");
+    assert.notEqual(next, "wild", "niemals zurueck nach wild");
+    assert.ok(next === null || CruiserGame.neighbors("ruine").some((o) => o.node === next),
+      `gueltiger Nachbar: ${next}`);
+  }
+});
+
+test("Regel: Warten statt U-Turn, wenn alle Alternativen gesperrt sind", () => {
+  const state = CruiserGame.createState();
+  const car = state.cars[0];
+  car.status = CruiserGame.STATUS.OUT;
+  car.from = "wild";
+  car.to = "ruine";
+  car.sensors = [];
+  for (const option of CruiserGame.neighbors("ruine")) {
+    if (option.node !== "wild") {
+      state.closures[CruiserGame.edgeKey("ruine", option.node)] = state.time + 60;
+    }
+  }
+  const rng = () => 0.5;
+  assert.equal(CruiserGame.pickNextNode(state, car, rng, "wild"), null, "kein Weg -> null");
+  const started = CruiserGame.tryStartNextLeg(state, car, rng);
+  assert.equal(started, false, "Etappe startet nicht");
+  assert.equal(car.waiting, true, "Auto wartet");
+  assert.equal(car.from, "wild", "Ankunfts-Kante bleibt fuer die Regel erhalten");
+  // Sperren aufheben -> Weiterfahrt, weiterhin ohne U-Turn.
+  state.closures = {};
+  const resumed = CruiserGame.tryStartNextLeg(state, car, rng);
+  assert.equal(resumed, true, "weiterfahren nach Oeffnen");
+  assert.equal(car.waiting, false);
+  assert.notEqual(car.to, "wild", "auch beim Start kein U-Turn");
+});
+
+test("Regel: Returning faehrt ohne U-Turn nach Hause", () => {
+  const state = CruiserGame.createState();
+  const car = state.cars[0];
+  car.status = CruiserGame.STATUS.RETURNING;
+  car.from = "base";
+  car.to = "pass"; // Direktweg waere pass->base = U-Turn
+  car.sensors = [];
+  const next = CruiserGame.pickNextNode(state, car, () => 0.3, "base");
+  assert.notEqual(next, "base", "kein U-Turn auf der Ankunfts-Kante");
+  assert.ok(["rad1", "gravel", "mast2"].includes(next), `Alternativroute: ${next}`);
+});
+
+test("Gegenverkehr: Treffpunkt, Partner-Erkennung und Vorbeifahrt", () => {
+  const state = CruiserGame.createState();
+  const [a, b, c] = state.cars;
+  a.status = CruiserGame.STATUS.OUT;
+  a.from = "base"; a.to = "wild"; a.progress = 0.2;
+  b.status = CruiserGame.STATUS.OUT;
+  b.from = "wild"; b.to = "base"; b.progress = 0.3;
+  c.status = CruiserGame.STATUS.BASE;
+  const encounter = CruiserGame.findOncomingEncounter(state);
+  assert.ok(encounter, "Begegnung erkannt");
+  assert.deepEqual(encounter.carIds, [a.id, b.id]);
+  assert.ok(encounter.z < 0 && encounter.z > -45, `Treffpunkt auf der Kante: z=${encounter.z}`);
+  assert.equal(CruiserGame.hasOncomingPartner(state, a), true);
+  assert.equal(CruiserGame.hasOncomingPartner(state, b), true);
+  assert.equal(CruiserGame.hasOncomingPartner(state, c), false);
+  // Vorbeifahrt beendet den Gegenverkehr.
+  a.progress = 0.8;
+  b.progress = 0.5;
+  assert.equal(CruiserGame.findOncomingEncounter(state), null, "nach Vorbeifahrt keiner mehr");
+  assert.equal(CruiserGame.hasOncomingPartner(state, a), false);
+});
+
+test("Gegenverkehr bremst die Autos (Faktor 0.6)", () => {
+  const rng = () => 0.5;
+  const solo = CruiserGame.createState();
+  const soloCar = solo.cars[0];
+  soloCar.status = CruiserGame.STATUS.OUT;
+  soloCar.from = "base"; soloCar.to = "wild"; soloCar.progress = 0.2;
+  CruiserGame.update(solo, 0.1, rng);
+  const soloDelta = soloCar.progress - 0.2;
+  const pair = CruiserGame.createState();
+  const [pa, pb] = pair.cars;
+  pa.status = CruiserGame.STATUS.OUT;
+  pa.from = "base"; pa.to = "wild"; pa.progress = 0.2;
+  pb.status = CruiserGame.STATUS.OUT;
+  pb.from = "wild"; pb.to = "base"; pb.progress = 0.3;
+  CruiserGame.update(pair, 0.1, rng);
+  const pairDelta = pa.progress - 0.2;
+  const ratio = pairDelta / soloDelta;
+  assert.ok(ratio > 0.5 && ratio < 0.7, `Bremsverhaeltnis ${ratio.toFixed(2)} ~ 0.6`);
+});
+
+test("Laser zielt bei Gegenverkehr sofort auf den Treffpunkt", () => {
+  const state = CruiserGame.createState();
+  const [a, b] = state.cars;
+  a.status = CruiserGame.STATUS.OUT;
+  a.from = "base"; a.to = "wild"; a.progress = 0.2;
+  b.status = CruiserGame.STATUS.OUT;
+  b.from = "wild"; b.to = "base"; b.progress = 0.3;
+  state.laser.nextAt = 999; // waere eigentlich noch lange nicht faellig
+  CruiserGame.update(state, 0.1, () => 0.5);
+  assert.ok(state.laser.active, "Laser trotz späterem nextAt sofort aktiv");
+  assert.equal(state.laser.active.target.encounter, true, "Treffpunkt als Ziel");
+  assert.ok(state.laser.active.target.z < 0 && state.laser.active.target.z > -45,
+    `Ziel auf der Kante: z=${state.laser.active.target.z}`);
+  const snapshot = CruiserGame.getSnapshot(state);
+  assert.equal(snapshot.laser.encounter, true, "Snapshot meldet Encounter-Ziel");
+  assert.ok(snapshot.oncoming, "Snapshot enthaelt oncoming");
+});
+
+test("Regel: Auch die Abfahrt von der Basis meidete Ankunfts-Kante", () => {
+  const state = CruiserGame.createState();
+  const car = state.cars[0];
+  // Auto kommt von "sand" an der Basis an und liefert ab.
+  car.status = CruiserGame.STATUS.RETURNING;
+  car.from = "sand";
+  car.to = "base";
+  car.progress = 1;
+  car.cargo = 50;
+  car.cargoValue = 120;
+  const rng = () => 0.4;
+  CruiserGame.update(state, 0.1, rng); // Ankunft -> dumpCargo
+  assert.equal(car.status, CruiserGame.STATUS.BASE, "an der Basis");
+  assert.equal(car.arrivedFrom, "sand", "Ankunfts-Kante gemerkt");
+  // Service ablaufen lassen -> Abfahrt.
+  for (let i = 0; i < 80; i += 1) {
+    CruiserGame.update(state, 0.1, rng);
+    if (car.status === CruiserGame.STATUS.OUT) {
+      break;
+    }
+  }
+  assert.equal(car.status, CruiserGame.STATUS.OUT, "wieder unterwegs");
+  assert.notEqual(car.to, "sand", "erste Etappe nicht zurueck nach sand");
+});

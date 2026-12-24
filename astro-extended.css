@@ -1,0 +1,423 @@
+.astro-extended-content {
+.astro-extended-content {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 4px 0 16px;
+}
+
+.astro-extended-panel {
+  min-width: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(16, 31, 26, 0.86);
+}
+
+.astro-extended-panel h2,
+.astro-extended-panel h3 {
+  margin: 0 0 10px;
+  color: #edf5f0;
+  font-size: 15px;
+}
+
+.astro-extended-panel h3 {
+  font-size: 12px;
+}
+
+.astro-extended-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.astro-extended-heading h2,
+.astro-extended-heading h3 {
+  margin: 0;
+}
+
+.astro-extended-toolbar,
+.astro-extended-filters,
+.astro-extended-button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+
+.astro-extended-toolbar button,
+.astro-extended-button-row button {
+  padding: 7px 10px;
+  border: 1px solid #3f5b4c;
+  border-radius: 7px;
+  color: #d7f8b5;
+  background: #1d3329;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.astro-extended-toolbar button:hover,
+.astro-extended-button-row button:hover {
+  border-color: #c5f277;
+}
+
+.astro-extended-toolbar button:focus-visible,
+.astro-extended-button-row button:focus-visible,
+.astro-extended-panel input:focus-visible,
+.astro-extended-panel select:focus-visible,
+.astro-extended-panel textarea:focus-visible {
+  outline: 2px solid #c5f277;
+  outline-offset: 2px;
+}
+
+.astro-extended-field {
+  display: grid;
+  min-width: 120px;
+  flex: 1 1 140px;
+  gap: 4px;
+  color: #91a69b;
+  font-size: 9px;
+}
+
+.astro-extended-field input,
+.astro-extended-field select,
+.astro-extended-field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 7px;
+  border: 1px solid #3f5b4c;
+  border-radius: 6px;
+  color: #edf5f0;
+  background: #0b1714;
+  font: inherit;
+  font-size: 10px;
+}
+
+.astro-extended-field textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.astro-extended-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #b7c8bf;
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.astro-extended-check input {
+  accent-color: #c5f277;
+}
+
+.astro-extended-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.astro-extended-stats > div {
+  min-width: 0;
+  padding: 7px;
+  border-radius: 7px;
+  background: rgba(16, 31, 26, 0.55);
+}
+
+.astro-extended-stats span,
+.astro-extended-stats output {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.astro-extended-stats span {
+  color: #91a69b;
+  font-size: 8px;
+  text-transform: uppercase;
+}
+
+.astro-extended-stats output {
+  margin-top: 3px;
+  color: #edf5f0;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 10px;
+}
+
+.astro-extended-table-wrap {
+  max-width: 100%;
+  max-height: 430px;
+  overflow: auto;
+  border-radius: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #3f5b4c #101f1a;
+}
+
+.astro-extended-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.astro-extended-table th,
+.astro-extended-table td {
+  padding: 6px 7px;
+  border-bottom: 1px solid #21342c;
+  color: #d7e5dc;
+  text-align: left;
+  vertical-align: top;
+}
+
+.astro-extended-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: #91a69b;
+  background: #101f1a;
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.astro-extended-table td.num,
+.astro-extended-table th.num {
+  text-align: right;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  white-space: nowrap;
+}
+
+.astro-extended-table tr:hover td {
+  background: rgba(197, 242, 119, 0.035);
+}
+
+.astro-extended-empty {
+  margin: 0;
+  padding: 12px;
+  color: #91a69b;
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.astro-extended-note {
+  margin: 8px 0 0;
+  color: #91a69b;
+  font-size: 9px;
+  line-height: 1.55;
+}
+
+.astro-extended-status {
+  min-height: 18px;
+  margin: 0;
+  color: #c5f277;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.astro-extended-status[data-kind="error"] {
+  color: #ffab9e;
+}
+
+.astro-houses-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.astro-house-wheel {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(197, 242, 119, 0.04), transparent 65%), #07100e;
+}
+
+.astro-house-ring {
+  fill: none;
+  stroke: #3f5b4c;
+  stroke-width: 1;
+}
+
+.astro-house-cusp {
+  stroke: #60786c;
+  stroke-width: 1;
+}
+
+.astro-house-cusp.is-angle {
+  stroke: #f6c85f;
+  stroke-width: 2;
+}
+
+.astro-house-label,
+.astro-house-body-label,
+.astro-house-angle-label {
+  fill: #b7c8bf;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 9px;
+  text-anchor: middle;
+}
+
+.astro-house-body-label {
+  fill: #d7f8b5;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.astro-house-angle-label {
+  fill: #f6c85f;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.astro-house-body-dot {
+  fill: #c5f277;
+  stroke: #07100e;
+  stroke-width: 1;
+}
+
+.astro-quadrant-grid,
+.astro-reception-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.astro-quadrant-card,
+.astro-reception-card,
+.astro-shape-card {
+  min-width: 0;
+  padding: 9px;
+  border-radius: 8px;
+  background: #101f1a;
+}
+
+.astro-quadrant-card strong,
+.astro-reception-card strong,
+.astro-shape-card strong {
+  display: block;
+  margin-bottom: 4px;
+  color: #d7f8b5;
+  font-size: 10px;
+}
+
+.astro-quadrant-card span,
+.astro-reception-card span,
+.astro-shape-card span {
+  display: block;
+  color: #b7c8bf;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.astro-phase {
+  display: inline-block;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.astro-phase[data-phase="direct"] {
+  color: #c5f277;
+  background: rgba(197, 242, 119, 0.09);
+}
+
+.astro-phase[data-phase="retrograde"] {
+  color: #ffab9e;
+  background: rgba(255, 159, 143, 0.09);
+}
+
+.astro-phase[data-phase="stationary"] {
+  color: #f6c85f;
+  background: rgba(246, 200, 95, 0.09);
+}
+
+.astro-event-type {
+  display: inline-block;
+  min-width: 58px;
+  color: #91a69b;
+  font-size: 8px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.astro-event-type[data-type="station"],
+.astro-event-type[data-type="eclipse"] {
+  color: #ffab9e;
+}
+
+.astro-event-type[data-type="aspect"],
+.astro-event-type[data-type="ingress"] {
+  color: #c5f277;
+}
+
+.astro-shape-card {
+  border-left: 3px solid #c5f277;
+}
+
+.astro-shape-card .astro-shape-name {
+  color: #edf5f0;
+  font-size: 18px;
+}
+
+.astro-chain {
+  color: #d7e5dc;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.astro-contact-list {
+  display: grid;
+  gap: 2px;
+  min-width: 150px;
+}
+
+.astro-contact-list span {
+  color: #b7c8bf;
+  font-size: 8px;
+}
+
+@media (max-width: 900px) {
+  .astro-houses-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .astro-quadrant-grid,
+  .astro-reception-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .astro-extended-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .astro-extended-panel {
+    padding: 9px;
+  }
+
+  .astro-quadrant-grid,
+  .astro-reception-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .astro-extended-table th,
+  .astro-extended-table td {
+    padding: 5px;
+    font-size: 8px;
+  }
+}
