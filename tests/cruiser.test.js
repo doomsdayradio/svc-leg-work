@@ -33,9 +33,10 @@ test("createState: drei Autos an der Basis, klares Wetter", () => {
   assert.deepEqual(state.cars.map((c) => c.name), ["Rostfalle", "Staubteufel", "Chromschwein"]);
   for (const c of state.cars) {
     assert.equal(c.status, "base");
-    assert.equal(c.x, 0);
-    assert.equal(c.z, 0);
+    assert.ok(Math.abs(Math.hypot(c.x, c.z) - 9) < 1e-9, "eigener Parkplatz um die Basis");
+    assert.ok(CruiserGame.distanceToRoad(c.x, c.z) > CruiserGame.ROAD_HALF_WORLD);
   }
+  assert.equal(new Set(state.cars.map((c) => `${c.x}|${c.z}`)).size, 3, "kein ueberlappender Parkplatz");
   assert.equal(state.weather.type, "clear");
   assert.equal(state.score, 0);
 });
@@ -529,23 +530,18 @@ test("edgeCurveInfo: deterministische, symmetrische Kurven statt Geraden", () =>
     "gleiche Kurve in beide Richtungen");
 });
 
-test("Hindernisse: keine Strassenkurve durchfaehrt ein Hindernis", () => {
+test("Hindernisse: die gesamte Strassenbreite bleibt frei", () => {
   const CruiserGame = require("../cruiser.js");
   assert.ok(CruiserGame.OBSTACLES.length >= 10, "genuegend Hindernisse");
   for (const obstacle of CruiserGame.OBSTACLES) {
-    // Abstand zu allen Knoten (Autos fahren in Knoten ein).
     for (const node of CruiserGame.NODES) {
       const d = Math.hypot(node.x - obstacle.x, node.z - obstacle.z);
       assert.ok(d >= 6, `${obstacle.id} zu nah an Knoten ${node.id} (${d.toFixed(2)})`);
     }
-    // Abstand zu allen Kantenkurven: die Fahrbahn muss frei bleiben.
-    for (const edge of CruiserGame.EDGES) {
-      const info = CruiserGame.edgeCurveInfo(edge.a, edge.b);
-      for (const p of info.points) {
-        const d = Math.hypot(p.x - obstacle.x, p.z - obstacle.z);
-        assert.ok(d >= obstacle.r + 1.2, `${obstacle.id} wird von Kante ${info.key} durchfahren (d=${d.toFixed(2)})`);
-      }
-    }
+    const distance = CruiserGame.distanceToRoad(obstacle.x, obstacle.z);
+    const required = obstacle.r + CruiserGame.ROAD_HALF_WORLD + 0.8;
+    assert.ok(distance >= required,
+      `${obstacle.id} steht auf der Fahrbahn (${distance.toFixed(2)} < ${required.toFixed(2)})`);
   }
 });
 
@@ -576,7 +572,7 @@ test("pointOnEdge: Endpunkte, Richtung und Bogenlaengen-Parameter", () => {
   assert.ok(dot > 0, "Kurs zeigt zum Ziel");
 });
 
-test("groundHeight: sanfte, beschraenkte Wellen mit Ausblendung am Rand", () => {
+test("groundHeight: ausgepraegte Huegel und Taeler mit weichem Rand", () => {
   const CruiserGame = require("../cruiser.js");
   let maxAbs = 0;
   for (let x = -120; x <= 120; x += 7) {
@@ -588,7 +584,7 @@ test("groundHeight: sanfte, beschraenkte Wellen mit Ausblendung am Rand", () => 
       assert.ok(Math.abs(h2 - h) < 0.35, `sanfter Gradient bei ${x},${z}`);
     }
   }
-  assert.ok(maxAbs > 1 && maxAbs < 3.5, `leichte Erhebungen (max ${maxAbs.toFixed(2)})`);
+  assert.ok(maxAbs > 5 && maxAbs < 10, `ausgepraegte Erhebungen und Senken (max ${maxAbs.toFixed(2)})`);
   assert.equal(CruiserGame.groundHeight(500, 500), 0, "ausserhalb der Area flach");
   assert.equal(CruiserGame.groundHeight(0, 0), CruiserGame.groundHeight(0, 0), "deterministisch");
 });
@@ -785,4 +781,90 @@ test("Regel: Auch die Abfahrt von der Basis meidete Ankunfts-Kante", () => {
   }
   assert.equal(car.status, CruiserGame.STATUS.OUT, "wieder unterwegs");
   assert.notEqual(car.to, "sand", "erste Etappe nicht zurueck nach sand");
+});
+
+test("Fahrspuren: Gegenverkehr und Knoten haben ausreichenden Abstand", () => {
+  const state = CruiserGame.createState();
+  const [first, second] = state.cars;
+  const forward = CruiserGame.carPointOnEdge(first, "base", "wild", 0.45);
+  const backward = CruiserGame.carPointOnEdge(second, "wild", "base", 0.55);
+  const distance = Math.hypot(forward.x - backward.x, forward.z - backward.z);
+  assert.ok(distance >= CruiserGame.CAR_COLLISION_DISTANCE, `Spurabstand ${distance.toFixed(2)}`);
+  const points = state.cars.map((car) => CruiserGame.carPointOnEdge(car, "base", "wild", 0));
+  for (let firstIndex = 0; firstIndex < points.length; firstIndex += 1) {
+    for (let secondIndex = firstIndex + 1; secondIndex < points.length; secondIndex += 1) {
+      const nodeDistance = Math.hypot(
+        points[firstIndex].x - points[secondIndex].x,
+        points[firstIndex].z - points[secondIndex].z,
+      );
+      assert.ok(nodeDistance >= CruiserGame.CAR_COLLISION_DISTANCE, `Knotenabstand ${nodeDistance.toFixed(2)}`);
+    }
+  }
+});
+
+test("Gegenverkehr: wartende Richtung faehrt nach der Vorbeifahrt weiter", () => {
+  const state = CruiserGame.createState();
+  state.weather.endsAt = 999;
+  state.laser.nextAt = 999;
+  state.nextClosureAt = 999;
+  const [first, second] = state.cars;
+  first.status = CruiserGame.STATUS.OUT;
+  first.from = "base";
+  first.to = "wild";
+  first.progress = 0.48;
+  second.status = CruiserGame.STATUS.OUT;
+  second.from = "wild";
+  second.to = "base";
+  second.progress = 0.48;
+  for (const car of [first, second]) {
+    const point = CruiserGame.carPointOnEdge(car, car.from, car.to, car.progress);
+    car.x = point.x;
+    car.z = point.z;
+    car.heading = point.heading;
+  }
+  const waitingProgress = second.progress;
+  CruiserGame.update(state, 0.05, () => 0.5);
+  assert.equal(second.trafficWaiting, true);
+  assert.equal(second.progress, waitingProgress);
+  assert.equal(CruiserGame.getSnapshot(state).cars[1].waiting, true);
+  let resumed = false;
+  for (let index = 0; index < 80; index += 1) {
+    CruiserGame.update(state, 0.05, () => 0.5);
+    if (second.progress !== waitingProgress || second.from !== "wild" || second.to !== "base") {
+      resumed = true;
+      break;
+    }
+  }
+  assert.equal(resumed, true, "Wartendes Auto faehrt nach der Vorbeifahrt weiter");
+});
+
+test("Flotten-Langlauf: keine Fahrzeugkollisionen und weiterhin Lieferungen", () => {
+  const state = CruiserGame.createState();
+  let seed = 7;
+  const rng = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  let minimumDistance = Infinity;
+  let dumps = 0;
+  let sawTrafficWait = false;
+  for (let step = 0; step < 1800; step += 1) {
+    const events = CruiserGame.update(state, 0.1, rng);
+    dumps += events.filter((event) => event.kind === "dump" && event.amount > 0).length;
+    sawTrafficWait = sawTrafficWait || state.cars.some((car) => car.trafficWaiting);
+    const moving = state.cars.filter((car) => car.status === CruiserGame.STATUS.OUT
+      || car.status === CruiserGame.STATUS.RETURNING);
+    for (let first = 0; first < moving.length; first += 1) {
+      for (let second = first + 1; second < moving.length; second += 1) {
+        const distance = Math.hypot(
+          moving[first].x - moving[second].x,
+          moving[first].z - moving[second].z,
+        );
+        minimumDistance = Math.min(minimumDistance, distance);
+      }
+    }
+  }
+  assert.ok(minimumDistance >= 2.9, `kleinster Fahrzeugabstand ${minimumDistance.toFixed(2)}`);
+  assert.equal(sawTrafficWait, true, "Kreuzungswartezeiten treten auf");
+  assert.ok(dumps > 0, "trotz Vorfahrtregeln werden Daten geliefert");
 });

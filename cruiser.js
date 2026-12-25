@@ -125,7 +125,11 @@
   const CAR_COLORS = Object.freeze(["#c96f4a", "#d9b44a", "#7aa8c9"]);
 
   const CAR_SPEED = 16; // Welteinheiten pro Sekunde
-  const ROAD_HALF_WORLD = 2.1; // visuelle Fahrbahn-Halbbreite (3D), fuer Hindernis-Freiraum
+  const ROAD_HALF_WORLD = 4.0; // visuelle Fahrbahn-Halbbreite (3D), fuer Hindernis-Freiraum
+  const CAR_SLOT_OFFSET = 2.1;
+  const CAR_FOLLOW_DISTANCE = 5.8;
+  const CAR_COLLISION_DISTANCE = 3.3;
+  const JUNCTION_CLEARANCE = 8;
   const TRIP_LIMIT = 90; // Sekunden bis die Daten verfallen
   const CARGO_CAP = 100;
   const DAMAGE_MAX = 100;
@@ -233,9 +237,8 @@
 
 
   // --- Kurvenreiche Strassen und sanftes Terrain -----------------------------
-  // Jede Kante ist eine quadratische Bezier-Kurve mit deterministischem
-  // Seitenversatz (aus dem Kanten-Schluessel gehasht): Strassen verlaufen nie
-  // mehr kerzengerade, und die Autos lenken sichtbar durch die Kurven.
+  // Der Seitenversatz laeuft an beiden Knoten mit Ableitung null aus. Dadurch
+  // treffen alle Fahrbahnen tangential auf ihre gerade Knotenverbindung.
   const edgeCurveCache = new Map();
 
   function hashString(text) {
@@ -247,6 +250,31 @@
     return (hash >>> 0) / 4294967296;
   }
 
+  function curvePoints(a, b, offset) {
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const direct = Math.max(1, Math.hypot(dx, dz));
+    const points = [];
+    const SAMPLES = 40;
+    for (let index = 0; index <= SAMPLES; index += 1) {
+      const t = index / SAMPLES;
+      const bend = Math.pow(Math.sin(Math.PI * t), 2);
+      points.push({
+        x: a.x + dx * t - (dz / direct) * offset * bend,
+        z: a.z + dz * t + (dx / direct) * offset * bend,
+      });
+    }
+    return points;
+  }
+
+  function pointSegmentDistance(x, z, a, b) {
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const lengthSquared = dx * dx + dz * dz;
+    const t = lengthSquared > 0 ? clamp(((x - a.x) * dx + (z - a.z) * dz) / lengthSquared, 0, 1) : 0;
+    return Math.hypot(x - (a.x + dx * t), z - (a.z + dz * t));
+  }
+
   // Kanonische Kurven-Info einer Kante (Richtung: sortierte Knoten-IDs).
   function edgeCurveInfo(aId, bId) {
     const key = edgeKey(aId, bId);
@@ -256,52 +284,41 @@
     const parts = key.split("|");
     const a = findNode(parts[0]);
     const b = findNode(parts[1]);
-    const dx = b.x - a.x;
-    const dz = b.z - a.z;
-    const direct = Math.max(1, Math.hypot(dx, dz));
-    // Senkrechter Versatz des Kontrollpunkts: 50-100 % von bis zu 22 % der
-    // Kantenlaenge, Vorzeichen separat aus dem Hash — so hat JEDE Kante eine
-    // sichtbare, aber sanfte Kurve (keine Geraden, keine Extreme).
+    const direct = Math.max(1, Math.hypot(b.x - a.x, b.z - a.z));
     const magnitude = Math.min(14, direct * 0.22) * (0.5 + 0.5 * hashString(key + "#curve"));
-    let offset = (hashString(key) < 0.5 ? -1 : 1) * magnitude;
-    // Hindernis-Ausweichung: Liegt ein Hindernis nahe der Sehne (t 0.2..0.8),
-    // wird die Kurvenabweichung (offset/2 in Richtung (-dz,dx)) auf die
-    // Gegenseite gedrueckt, so dass die Fahrbahn frei bleibt. Die Abweichung
-    // auf der quadratischen Bezier-Kurve beträgt bei t=0.5 genau offset/2.
-    let curve = offset / 2;
-    for (const obstacle of OBSTACLES) {
-      const t = ((obstacle.x - a.x) * dx + (obstacle.z - a.z) * dz) / (direct * direct);
-      if (t < 0.2 || t > 0.8) {
+    const desired = (hashString(key) < 0.5 ? -1 : 1) * magnitude;
+    const maxOffset = Math.min(30, Math.max(12, direct * 0.35));
+    let bestOffset = desired;
+    let bestValid = false;
+    let bestClearance = -Infinity;
+    let bestDistance = Infinity;
+    for (let candidate = -maxOffset; candidate <= maxOffset; candidate += 0.5) {
+      if (Math.abs(candidate) < 2.5) {
         continue;
       }
-      const offX = obstacle.x - (a.x + dx * t);
-      const offZ = obstacle.z - (a.z + dz * t);
-      // Vorzeichenbehafteter Abstand zur Senkrechten (-dz, dx)/direct.
-      const side = (offX * -dz + offZ * dx) / direct;
-      if (Math.abs(side) > obstacle.r + 8) {
-        continue;
+      const points = curvePoints(a, b, candidate);
+      let clearance = Infinity;
+      for (const obstacle of OBSTACLES) {
+        let distance = Infinity;
+        for (let index = 1; index < points.length; index += 1) {
+          distance = Math.min(distance, pointSegmentDistance(
+            obstacle.x, obstacle.z, points[index - 1], points[index],
+          ));
+        }
+        clearance = Math.min(clearance, distance - obstacle.r - ROAD_HALF_WORLD);
       }
-      const clearance = obstacle.r + ROAD_HALF_WORLD + 1.6;
-      if (side >= 0) {
-        curve = Math.min(curve, side - clearance);
-      } else {
-        curve = Math.max(curve, side + clearance);
+      const valid = clearance >= 0.8;
+      const distance = Math.abs(candidate - desired);
+      if ((valid && !bestValid)
+        || (valid === bestValid && valid && distance < bestDistance)
+        || (valid === bestValid && !valid && clearance > bestClearance)) {
+        bestOffset = candidate;
+        bestValid = valid;
+        bestClearance = clearance;
+        bestDistance = distance;
       }
     }
-    offset = clamp(curve * 2, -22, 22);
-    const midX = (a.x + b.x) / 2 - (dz / direct) * offset;
-    const midZ = (a.z + b.z) / 2 + (dx / direct) * offset;
-    const points = [];
-    const SAMPLES = 16;
-    for (let index = 0; index <= SAMPLES; index += 1) {
-      const t = index / SAMPLES;
-      const inv = 1 - t;
-      points.push({
-        x: inv * inv * a.x + 2 * inv * t * midX + t * t * b.x,
-        z: inv * inv * a.z + 2 * inv * t * midZ + t * t * b.z,
-      });
-    }
-    // Kumulative Bogenlaengen fuer gleichmaessiges Fahren auf der Kurve.
+    const points = curvePoints(a, b, bestOffset);
     const cumulative = [0];
     for (let index = 1; index < points.length; index += 1) {
       cumulative.push(cumulative[index - 1] + Math.hypot(
@@ -316,9 +333,22 @@
       points,
       cumulative,
       length: cumulative[cumulative.length - 1],
+      offset: bestOffset,
+      obstacleClearance: bestClearance,
     };
     edgeCurveCache.set(key, info);
     return info;
+  }
+
+  function distanceToRoad(x, z) {
+    let best = Infinity;
+    for (const edge of EDGES) {
+      const points = edgeCurveInfo(edge.a, edge.b).points;
+      for (let index = 1; index < points.length; index += 1) {
+        best = Math.min(best, pointSegmentDistance(x, z, points[index - 1], points[index]));
+      }
+    }
+    return best;
   }
 
   // Punkt und Fahrtrichtung auf der Kantenkurve bei t (0..1, Richtung wie
@@ -346,18 +376,29 @@
     };
   }
 
-  // Sanfte Bodenwellen: keine Berge, nur leichte Erhebungen (max ~3 Einheiten)
-  // ueber Wellenlaengen von 40+ Einheiten. Ausserhalb der Spielarea (r > 130)
-  // blendet die Hoehe bis r = 220 auf 0 aus, damit der Horizont sauber bleibt.
+  function carPointOnEdge(car, aId, bId, t) {
+    const point = pointOnEdge(aId, bId, t);
+    const slotIndex = typeof car.baseSlot === "number" ? car.baseSlot : Number(car.id.split("-")[1]) - 1;
+    const angle = (60 + slotIndex * 120) * Math.PI / 180;
+    return {
+      x: point.x + Math.cos(angle) * CAR_SLOT_OFFSET,
+      z: point.z + Math.sin(angle) * CAR_SLOT_OFFSET,
+      heading: point.heading,
+    };
+  }
+
+  // Sanfte Bodenwellen mit mehreren ueberlagerten Huegeln und Senken.
+  // Ausserhalb der Spielarea blendet die Hoehe bis r = 220 auf 0 aus.
   function groundHeight(x, z) {
     const radius = Math.hypot(x, z);
     if (radius > 220) {
       return 0;
     }
     const envelope = radius <= 130 ? 1 : 1 - (radius - 130) / 90;
-    const waves = 1.7 * Math.sin(x * 0.045 + 1.3) * Math.cos(z * 0.038 - 0.7)
-      + 0.9 * Math.sin((x + z) * 0.03 + 2.1)
-      + 0.5 * Math.cos((x - z) * 0.055 + 0.4);
+    const waves = 3.8 * Math.sin(x * 0.032 + 1.3) * Math.cos(z * 0.028 - 0.7)
+      + 2.4 * Math.sin((x + z) * 0.021 + 2.1)
+      + 1.4 * Math.cos((x - z) * 0.037 + 0.4)
+      + 0.8 * Math.sin(x * 0.052 - 0.8) * Math.sin(z * 0.043 + 1.7);
     return waves * envelope;
   }
 
@@ -428,16 +469,25 @@
     return event;
   }
 
-  function createCar(index) {
+  function baseParkingSlot(index) {
     const home = findNode("base");
+    const angle = (60 + index * 120) * Math.PI / 180;
+    const x = home.x + Math.cos(angle) * 9;
+    const z = home.z + Math.sin(angle) * 9;
+    return { x, z, heading: Math.atan2(home.z - z, home.x - x) };
+  }
+
+  function createCar(index) {
+    const slot = baseParkingSlot(index);
     return {
       id: `car-${index + 1}`,
       name: CAR_NAMES[index],
       color: CAR_COLORS[index],
       status: STATUS.BASE,
-      x: home.x,
-      z: home.z,
-      heading: 0,
+      x: slot.x,
+      z: slot.z,
+      heading: slot.heading,
+      baseSlot: index,
       from: "base",
       to: "base",
       progress: 0,
@@ -453,6 +503,9 @@
       respawnTimer: 0,
       sampling: false,
       waiting: false,
+      trafficWaiting: false,
+      trafficBlockerId: null,
+      yieldUntil: 0,
       waitLogged: false,
       arrivedFrom: null,
       lastSampleEventAt: -99,
@@ -566,6 +619,10 @@
       logEvent(state, "broken", `${car.name} ist kaputt (${reason}) — Reparatur-Drohne ist unterwegs.`);
       emit(state, { kind: "broken", carId: car.id, carName: car.name, reason });
     }
+    car.waiting = false;
+    car.trafficWaiting = false;
+    car.trafficBlockerId = null;
+    car.yieldUntil = 0;
   }
 
   function updateLaser(state, rng) {
@@ -680,6 +737,53 @@
 
   // --- Auto-Bewegung ------------------------------------------------------
 
+  function isTrafficCar(car) {
+    return (car.status === STATUS.OUT || car.status === STATUS.RETURNING)
+      && findNode(car.from) && findNode(car.to) && car.from !== car.to;
+  }
+
+  function findTrafficBlocker(state, car, fromId, toId, progress) {
+    if (fromId === toId || !findNode(fromId) || !findNode(toId)) {
+      return null;
+    }
+    const candidate = carPointOnEdge(car, fromId, toId, progress);
+    for (const other of state.cars) {
+      const stationary = other.status === STATUS.BASE || other.status === STATUS.BROKEN || other.status === STATUS.DESTROYED;
+      if (other === car || (!isTrafficCar(other) && !stationary)) {
+        continue;
+      }
+      const distance = Math.hypot(candidate.x - other.x, candidate.z - other.z);
+      if (stationary) {
+        if (distance < CAR_COLLISION_DISTANCE + 0.5) {
+          return other;
+        }
+        continue;
+      }
+      const sameEdge = edgeKey(fromId, toId) === edgeKey(other.from, other.to);
+      if (sameEdge && fromId === other.from && toId === other.to) {
+        if (progress < other.progress && distance < CAR_FOLLOW_DISTANCE) {
+          return other;
+        }
+        continue;
+      }
+      if (sameEdge && fromId === other.to && toId === other.from) {
+        const curve = edgeCurveInfo(fromId, toId);
+        const hasPriority = fromId === curve.a;
+        if (!hasPriority && progress + other.progress < 1 && distance < JUNCTION_CLEARANCE) {
+          return other;
+        }
+      }
+    }
+    return null;
+  }
+
+  function trafficBlockerForCar(state, car, fromId, toId, progress) {
+    if (state.time < num(car.yieldUntil, 0)) {
+      return findCar(state, car.trafficBlockerId);
+    }
+    return findTrafficBlocker(state, car, fromId, toId, progress);
+  }
+
   function startLeg(car, toNode) {
     car.from = car.to;
     car.to = toNode;
@@ -761,7 +865,16 @@
       car.waiting = true;
       return false;
     }
+    const blocker = trafficBlockerForCar(state, car, car.to, next, 0);
+    if (blocker) {
+      car.waiting = true;
+      car.trafficWaiting = true;
+      car.trafficBlockerId = blocker.id;
+      return false;
+    }
     car.waiting = false;
+    car.trafficWaiting = false;
+    car.trafficBlockerId = null;
     car.waitLogged = false;
     if (car.status === STATUS.RETURNING) {
       startLeg(car, next);
@@ -777,15 +890,16 @@
 
   function arriveAtNode(state, car, rng) {
     car.progress = 0;
-    if (car.status === STATUS.RETURNING && car.to === "base") {
+    if (car.to === "base" && (car.status === STATUS.OUT || car.status === STATUS.RETURNING)) {
       dumpCargo(state, car);
       return;
     }
     if (!tryStartNextLeg(state, car, rng) && !car.waitLogged) {
       car.waitLogged = true;
       const nodeName = (findNode(car.to) || {}).name || car.to;
-      logEvent(state, "wait", `${car.name} wartet an ${nodeName} — kein regelkonformer Weg frei (kein U-Turn).`);
-      emit(state, { kind: "wait", carId: car.id, carName: car.name, node: car.to });
+      const reason = car.trafficWaiting ? "Kreuzung besetzt" : "kein regelkonformer Weg frei (kein U-Turn)";
+      logEvent(state, "wait", `${car.name} wartet an ${nodeName} — ${reason}.`);
+      emit(state, { kind: "wait", carId: car.id, carName: car.name, node: car.to, traffic: car.trafficWaiting });
     }
   }
 
@@ -811,6 +925,9 @@
     car.serviceTimer = SERVICE_TIME;
     car.target = "base";
     car.sampling = false;
+    car.waiting = false;
+    car.trafficWaiting = false;
+    car.trafficBlockerId = null;
   }
 
   function departCar(state, car, rng) {
@@ -836,7 +953,6 @@
     car.status = STATUS.OUT;
     car.tripTime = 0;
     car.deadlineHit = false;
-    car.damage = Math.max(0, car.damage - 20);
     car.from = "base";
     car.to = "base";
     car.progress = 0;
@@ -846,7 +962,21 @@
       || neighbors(car.to).map((option) => option.node)
         .find((node) => !isEdgeClosed(state, edgeKey(car.to, node)))
       || neighbors(car.to)[0].node;
+    const blocker = trafficBlockerForCar(state, car, "base", firstLeg, 0);
+    if (blocker) {
+      car.status = STATUS.BASE;
+      car.target = "base";
+      car.serviceTimer = 0.35;
+      car.trafficBlockerId = blocker.id;
+      return;
+    }
+    car.damage = Math.max(0, car.damage - 20);
+    car.trafficBlockerId = null;
     startLeg(car, firstLeg);
+    const start = carPointOnEdge(car, car.from, car.to, 0);
+    car.x = start.x;
+    car.z = start.z;
+    car.heading = start.heading;
     const sensorLabels = car.sensors.map((id) => findSensor(id).label).join(" + ");
     logEvent(state, "depart", `${car.name} rückt aus (${sensorLabels}) — Ziel: ${best.name}. Daten müssen in ${TRIP_LIMIT} s zurück sein.`);
     emit(state, { kind: "depart", carId: car.id, carName: car.name, sensors: [...car.sensors], target: best.id });
@@ -918,7 +1048,17 @@
       return;
     }
 
+    if (car.status === STATUS.RETURNING && car.from === "base" && car.progress === 0) {
+      dumpCargo(state, car);
+      return;
+    }
+
     if (car.status === STATUS.BASE) {
+      const slot = baseParkingSlot(car.baseSlot);
+      const blend = Math.min(1, dt * 2.5);
+      car.x += (slot.x - car.x) * blend;
+      car.z += (slot.z - car.z) * blend;
+      car.heading = slot.heading;
       car.serviceTimer -= dt;
       if (car.serviceTimer <= 0) {
         departCar(state, car, rng);
@@ -943,15 +1083,25 @@
     car.tripTime += dt;
     const speed = CAR_SPEED * weather.speedMul * (car.status === STATUS.RETURNING ? 1.15 : 1)
       * (hasOncomingPartner(state, car) ? ONCOMING_SLOW_MUL : 1);
-    // Kurvenreiche Kante: Laenge, Position und Kurs folgen der Bezier-Kurve.
     const curve = edgeCurveInfo(car.from, car.to);
     const length = Math.max(1, curve.length);
-    car.progress += (speed * dt) / length;
+    const nextProgress = car.progress + (speed * dt) / length;
+    const blocker = trafficBlockerForCar(state, car, car.from, car.to, clamp(nextProgress, 0, 1));
+    if (blocker) {
+      car.trafficWaiting = true;
+      car.trafficBlockerId = blocker.id;
+      car.sampling = false;
+      checkDeadline(state, car);
+      return;
+    }
+    car.trafficWaiting = false;
+    car.trafficBlockerId = null;
+    car.progress = nextProgress;
     car.distanceDriven += speed * dt;
 
-    // Position und Kurs auf der Kurve interpolieren.
+    // Position und Kurs auf der kurvenförmigen, fahrzeugeigenen Spur interpolieren.
     if (findNode(car.from) && findNode(car.to)) {
-      const point = pointOnEdge(car.from, car.to, clamp(car.progress, 0, 1));
+      const point = carPointOnEdge(car, car.from, car.to, clamp(car.progress, 0, 1));
       car.x = point.x;
       car.z = point.z;
       car.heading = point.heading;
@@ -1017,6 +1167,65 @@
     }
   }
 
+  function motionSnapshot(car) {
+    return {
+      x: car.x,
+      z: car.z,
+      heading: car.heading,
+      from: car.from,
+      to: car.to,
+      progress: car.progress,
+      target: car.target,
+      arrivedFrom: car.arrivedFrom,
+      distanceDriven: car.distanceDriven,
+      waiting: car.waiting,
+      waitLogged: car.waitLogged,
+    };
+  }
+
+  function motionChanged(car, snapshot) {
+    return car.x !== snapshot.x || car.z !== snapshot.z || car.from !== snapshot.from
+      || car.to !== snapshot.to || car.progress !== snapshot.progress;
+  }
+
+  function restoreMotion(car, snapshot) {
+    for (const key of ["x", "z", "heading", "from", "to", "progress", "target", "arrivedFrom", "distanceDriven", "waiting", "waitLogged"]) {
+      car[key] = snapshot[key];
+    }
+  }
+
+  function enforceTrafficClearance(state, previousStates) {
+    for (let iteration = 0; iteration < 12; iteration += 1) {
+      let collision = null;
+      for (let first = 0; first < state.cars.length && !collision; first += 1) {
+        for (let second = first + 1; second < state.cars.length; second += 1) {
+          const a = state.cars[first];
+          const b = state.cars[second];
+          if (Math.hypot(a.x - b.x, a.z - b.z) < CAR_COLLISION_DISTANCE) {
+            collision = [a, b];
+            break;
+          }
+        }
+      }
+      if (!collision) {
+        break;
+      }
+      const [a, b] = collision;
+      const aMoved = motionChanged(a, previousStates.get(a.id));
+      const bMoved = motionChanged(b, previousStates.get(b.id));
+      const restoreA = aMoved === bMoved ? a.id > b.id : aMoved;
+      const restored = restoreA ? a : b;
+      const other = restoreA ? b : a;
+      restoreMotion(restored, previousStates.get(restored.id));
+      restored.trafficBlockerId = other.id;
+      restored.trafficWaiting = restored.status === STATUS.OUT || restored.status === STATUS.RETURNING;
+      restored.yieldUntil = state.time + 0.5;
+      other.trafficWaiting = false;
+      other.trafficBlockerId = null;
+      other.yieldUntil = 0;
+    }
+  }
+
   // --- Oeffentliche API ---------------------------------------------------
 
   // Echtzeit-Update. deltaSeconds nach oben deckeln (Tab war inaktiv).
@@ -1042,8 +1251,10 @@
     updateLaser(state, random);
     updateClosures(state, random);
 
+    const previousStates = new Map(state.cars.map((car) => [car.id, motionSnapshot(car)]));
     for (const car of state.cars) {
       updateCar(state, car, dt, random);
+      enforceTrafficClearance(state, previousStates);
     }
 
     // Gegenverkehr einmalig pro Begegnung melden.
@@ -1159,7 +1370,9 @@
         secondsLeft: Math.max(0, Math.ceil(TRIP_LIMIT - car.tripTime)),
         hopsToBase: hopsToBase(car.to),
         sampling: Boolean(car.sampling),
-        waiting: Boolean(car.waiting),
+        waiting: Boolean((car.status === STATUS.OUT || car.status === STATUS.RETURNING) && (car.waiting || car.trafficWaiting)),
+        trafficWaiting: Boolean((car.status === STATUS.OUT || car.status === STATUS.RETURNING) && car.trafficWaiting),
+        trafficBlockerId: car.trafficBlockerId || null,
         repairProgress: car.status === STATUS.BROKEN ? clamp(1 - car.repairTimer / REPAIR_TIME, 0, 1) : 0,
         respawnProgress: car.status === STATUS.DESTROYED ? clamp(1 - car.respawnTimer / RESPAWN_TIME, 0, 1) : 0,
         serviceTimer: Math.max(0, Math.ceil(car.serviceTimer)),
@@ -1214,9 +1427,16 @@
     edgeKey,
     edgeCurveInfo,
     pointOnEdge,
+    carPointOnEdge,
+    distanceToRoad,
+    findTrafficBlocker,
     groundHeight,
     OBSTACLES,
     ROAD_HALF_WORLD,
+    CAR_SLOT_OFFSET,
+    CAR_FOLLOW_DISTANCE,
+    CAR_COLLISION_DISTANCE,
+    JUNCTION_CLEARANCE,
     isEdgeClosed,
     neighbors,
     shortestPath,

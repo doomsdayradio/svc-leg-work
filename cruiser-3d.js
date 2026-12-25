@@ -210,21 +210,6 @@
     ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
 
-    const rockGeometry = track(new THREE.DodecahedronGeometry(1, 0));
-    const rockMaterial = track(new THREE.MeshLambertMaterial({ color: 0x3a332a }));
-    for (let index = 0; index < 60; index += 1) {
-      const angle = random() * FULL_TURN;
-      const radius = 20 + random() * 105;
-      const scale = 0.6 + random() * 1.8;
-      const rock = new THREE.Mesh(rockGeometry, rockMaterial);
-      const rockX = Math.cos(angle) * radius;
-      const rockZ = Math.sin(angle) * radius;
-      rock.position.set(rockX, terrainY(rockX, rockZ) + scale * 0.35, rockZ);
-      rock.scale.set(scale, scale * (0.6 + random() * 0.5), scale);
-      rock.rotation.set(random() * FULL_TURN, random() * FULL_TURN, random() * FULL_TURN);
-      scene.add(rock);
-    }
-
     // Ferne Bergkette am Horizont: dunkle Silhouetten, die je nach Wetter
     // im Nebel verschwinden — so endet die Karte nicht im schwarzen Nichts.
     const mountainGeometry = track(new THREE.ConeGeometry(1, 1, 5));
@@ -240,6 +225,143 @@
       mountain.rotation.y = random() * FULL_TURN;
       scene.add(mountain);
     }
+
+    function scenerySpot(minRadius, maxRadius, objectRadius) {
+      const game = gameApi();
+      for (let attempt = 0; attempt < 100; attempt += 1) {
+        const angle = random() * FULL_TURN;
+        const radius = minRadius + Math.sqrt(random()) * (maxRadius - minRadius);
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        const roadDistance = game && typeof game.distanceToRoad === "function" ? game.distanceToRoad(x, z) : Infinity;
+        const roadHalf = game && typeof game.ROAD_HALF_WORLD === "number" ? game.ROAD_HALF_WORLD : 4.0;
+        if (roadDistance > roadHalf + objectRadius + 1.4) {
+          return { x, z };
+        }
+      }
+      return null;
+    }
+
+    function buildScenery() {
+      const rockGeometry = track(new THREE.DodecahedronGeometry(1, 0));
+      const rockMaterial = track(new THREE.MeshLambertMaterial({ color: 0x3a332a, flatShading: true }));
+      for (let index = 0; index < 95; index += 1) {
+        const scale = 0.45 + random() * 1.65;
+        const spot = scenerySpot(12, 125, scale * 1.25);
+        if (!spot) {
+          continue;
+        }
+        const rock = new THREE.Mesh(rockGeometry, rockMaterial);
+        rock.position.set(spot.x, terrainY(spot.x, spot.z) + scale * 0.3, spot.z);
+        rock.scale.set(scale, scale * (0.55 + random() * 0.55), scale * (0.8 + random() * 0.35));
+        rock.rotation.set(random() * FULL_TURN, random() * FULL_TURN, random() * FULL_TURN);
+        scene.add(rock);
+      }
+
+      const hillGeometry = track(new THREE.SphereGeometry(1, 14, 8, 0, FULL_TURN, 0, Math.PI / 2));
+      const hillMaterials = [
+        track(new THREE.MeshLambertMaterial({ color: 0x4a3b24, flatShading: true })),
+        track(new THREE.MeshLambertMaterial({ color: 0x55452a, flatShading: true })),
+        track(new THREE.MeshLambertMaterial({ color: 0x3d3422, flatShading: true })),
+      ];
+      for (let index = 0; index < 22; index += 1) {
+        const width = 4 + random() * 7;
+        const depth = 4 + random() * 7;
+        const spot = scenerySpot(24, 122, Math.max(width, depth));
+        if (!spot) {
+          continue;
+        }
+        const hill = new THREE.Mesh(hillGeometry, hillMaterials[index % hillMaterials.length]);
+        hill.position.set(spot.x, terrainY(spot.x, spot.z) - 0.25, spot.z);
+        hill.scale.set(width, 1.8 + random() * 3.8, depth);
+        hill.rotation.y = random() * FULL_TURN;
+        scene.add(hill);
+      }
+
+      const boneMaterial = track(new THREE.MeshLambertMaterial({ color: 0xc7bda3 }));
+      const socketMaterial = track(new THREE.MeshBasicMaterial({ color: 0x17130f }));
+      const boneGeometry = track(new THREE.CylinderGeometry(1, 1, 1, 6));
+      const skullGeometry = track(new THREE.SphereGeometry(0.3, 9, 7));
+      const ribGeometry = track(new THREE.TorusGeometry(0.34, 0.035, 5, 10, Math.PI));
+      const addBone = (group, start, end, radius) => {
+        const a = new THREE.Vector3(...start);
+        const b = new THREE.Vector3(...end);
+        const direction = b.clone().sub(a);
+        const bone = new THREE.Mesh(boneGeometry, boneMaterial);
+        bone.position.copy(a).add(b).multiplyScalar(0.5);
+        bone.scale.set(radius, direction.length(), radius);
+        bone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+        group.add(bone);
+      };
+      for (let index = 0; index < 16; index += 1) {
+        const scale = 0.75 + random() * 0.65;
+        const spot = scenerySpot(10, 118, 1.8 * scale);
+        if (!spot) {
+          continue;
+        }
+        const group = new THREE.Group();
+        const skull = new THREE.Mesh(skullGeometry, boneMaterial);
+        skull.position.set(0, 0.27, 0.72);
+        skull.scale.set(1, 0.82, 0.92);
+        group.add(skull);
+        for (const eyeX of [-0.11, 0.11]) {
+          const eye = new THREE.Mesh(track(new THREE.SphereGeometry(0.065, 6, 5)), socketMaterial);
+          eye.position.set(eyeX, 0.3, 0.98);
+          group.add(eye);
+        }
+        const jaw = new THREE.Mesh(track(new THREE.BoxGeometry(0.34, 0.1, 0.22)), boneMaterial);
+        jaw.position.set(0, 0.12, 0.91);
+        group.add(jaw);
+        addBone(group, [0, 0.15, 0.4], [0, 0.15, -0.72], 0.055);
+        for (const ribZ of [0.22, -0.02, -0.26]) {
+          const rib = new THREE.Mesh(ribGeometry, boneMaterial);
+          rib.position.set(0, 0.17, ribZ);
+          rib.rotation.x = Math.PI / 2;
+          rib.rotation.z = Math.PI / 2;
+          group.add(rib);
+        }
+        for (const side of [-1, 1]) {
+          addBone(group, [0, 0.16, 0.28], [side * 0.62, 0.1, -0.02], 0.045);
+          addBone(group, [side * 0.62, 0.1, -0.02], [side * 0.82, 0.08, -0.48], 0.04);
+          addBone(group, [0, 0.14, -0.68], [side * 0.34, 0.09, -1.18], 0.055);
+          addBone(group, [side * 0.34, 0.09, -1.18], [side * 0.48, 0.07, -1.65], 0.045);
+        }
+        group.position.set(spot.x, terrainY(spot.x, spot.z) + 0.04, spot.z);
+        group.rotation.y = random() * FULL_TURN;
+        group.scale.setScalar(scale);
+        scene.add(group);
+      }
+
+      const trashMaterials = [
+        track(new THREE.MeshLambertMaterial({ color: 0x5c3a22 })),
+        track(new THREE.MeshLambertMaterial({ color: 0x4a5560 })),
+        track(new THREE.MeshLambertMaterial({ color: 0x151515 })),
+        track(new THREE.MeshLambertMaterial({ color: 0x6f7d4a })),
+        track(new THREE.MeshLambertMaterial({ color: 0x9a8b6a, side: THREE.DoubleSide })),
+      ];
+      const trashGeometries = [
+        track(new THREE.BoxGeometry(0.65, 0.42, 0.5)),
+        track(new THREE.BoxGeometry(0.7, 0.08, 0.42)),
+        track(new THREE.TorusGeometry(0.34, 0.12, 7, 12)),
+        track(new THREE.CylinderGeometry(0.08, 0.11, 0.48, 7)),
+        track(new THREE.PlaneGeometry(0.48, 0.34)),
+      ];
+      for (let index = 0; index < 85; index += 1) {
+        const spot = scenerySpot(8, 122, 0.9);
+        if (!spot) {
+          continue;
+        }
+        const type = index % trashGeometries.length;
+        const trash = new THREE.Mesh(trashGeometries[type], trashMaterials[type]);
+        trash.position.set(spot.x, terrainY(spot.x, spot.z) + (type === 4 ? 0.08 : 0.24), spot.z);
+        trash.rotation.set(type === 2 || type === 4 ? Math.PI / 2 : random() * 0.4, random() * FULL_TURN, random() * FULL_TURN);
+        const scale = 0.65 + random() * 0.85;
+        trash.scale.setScalar(scale);
+        scene.add(trash);
+      }
+    }
+
+    buildScenery();
 
     // --- Strassennetz ------------------------------------------------------
 
@@ -282,9 +404,9 @@
         // Breite wobbelt leicht und zwei dunklere Reifenspuren geben der
         // Piste natuerlichen Verschleiss. Die Lift-Staffelung pro Kante
         // verhindert Z-Fighting in den Ueberlappungen.
-        const SAMPLES = 40;
-        const HALF_WIDTH = 2.1; // wie ROAD_HALF_WORLD in cruiser.js (Hindernis-Freiraum)
-        const OVERSHOOT = 2.6; // so weit ueber Kreuzungsknoten hinausgebaut
+        const SAMPLES = 48;
+        const HALF_WIDTH = 4.0; // wie ROAD_HALF_WORLD in cruiser.js (Hindernis-Freiraum)
+        const OVERSHOOT = 1.8; // so weit ueber Kreuzungsknoten hinausgebaut
         const phase = edgePhase(edgeKey);
         const lift = 0.12 + (edgeOrdinal % 4) * 0.05;
         edgeOrdinal += 1;
@@ -304,7 +426,7 @@
               z: startPoint.z - Math.sin(startPoint.heading) * dist,
               heading: startPoint.heading,
               t: 0,
-              w: 1 - 0.8 * (k / 3),
+              w: 1 - 0.35 * (k / 3),
             });
           }
         }
@@ -325,7 +447,7 @@
               z: endPoint.z + Math.sin(endPoint.heading) * dist,
               heading: endPoint.heading,
               t: 1,
-              w: 1 - 0.8 * (k / 3),
+              w: 1 - 0.35 * (k / 3),
             });
           }
         }
@@ -368,16 +490,41 @@
           scene.add(mesh);
           return { mesh, material };
         };
+        buildRibbon(0, (t) => halfWidthAt(t) + 0.42, lift - 0.035, 0x44392a, -2);
         const road = buildRibbon(0, halfWidthAt, lift, baseColor, -1);
-        // Reifenspuren: zwei schmale, dunklere Baender auf der Fahrbahn.
+        // Reifenspuren: zwei schmale, dunklere Baender pro Fahrspur.
         const rutColor = new THREE.Color(baseColor).multiplyScalar(0.72);
-        buildRibbon(0.85, () => 0.16, lift + 0.03, rutColor, -3);
-        buildRibbon(-0.85, () => 0.16, lift + 0.03, rutColor, -3);
+        for (const rutOffset of [-2.25, -0.95, 0.95, 2.25]) {
+          buildRibbon(rutOffset, () => 0.13, lift + 0.03, rutColor, -3);
+        }
         edgeVisuals.set(edgeKey, {
           material: road.material,
           baseColor: new THREE.Color(baseColor),
           mesh: road.mesh,
         });
+      }
+      const junctionMaterial = track(new THREE.MeshLambertMaterial({
+        color: 0x4b4032,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -4,
+      }));
+      const junctionCoreMaterial = track(new THREE.MeshLambertMaterial({
+        color: 0x756650,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -5,
+        polygonOffsetUnits: -5,
+      }));
+      for (const node of snapshot.nodes) {
+        if ((degree.get(node.id) || 0) < 2) {
+          continue;
+        }
+        const junction = new THREE.Mesh(track(terrainDiscGeometry(node.x, node.z, 4.75, 0.4)), junctionMaterial);
+        scene.add(junction);
+        const core = new THREE.Mesh(track(terrainDiscGeometry(node.x, node.z, 3.85, 0.44)), junctionCoreMaterial);
+        scene.add(core);
       }
     }
 
@@ -485,53 +632,190 @@
     let baseGroundY = 0;
     const broadcast = { beam: null, ring: null, ringLife: 0, beamLife: 0 };
     let radarSweep = null;
+    let baseDish = null;
     let beaconMaterial = null;
 
     function buildBase() {
       baseGroundY = terrainY(0, 0);
       baseGroup.position.y = baseGroundY;
       const padMaterial = track(new THREE.MeshBasicMaterial({ color: 0xc5f277, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false }));
-      const pad = new THREE.Mesh(track(drapeGeometry(new THREE.RingGeometry(7, 8.5, 48), 0, 0, 0.06, 1, baseGroundY)), padMaterial);
+      const pad = new THREE.Mesh(track(drapeGeometry(new THREE.RingGeometry(9.5, 11, 48), 0, 0, 0.06, 1, baseGroundY)), padMaterial);
       pad.rotation.x = -Math.PI / 2;
       baseGroup.add(pad);
       const innerMaterial = track(new THREE.MeshBasicMaterial({ color: 0x1a2a1e, transparent: true, opacity: 0.65, depthWrite: false }));
-      const inner = new THREE.Mesh(track(terrainDiscGeometry(0, 0, 7, 0.05, baseGroundY)), innerMaterial);
+      const inner = new THREE.Mesh(track(terrainDiscGeometry(0, 0, 9.5, 0.05, baseGroundY)), innerMaterial);
       baseGroup.add(inner);
 
-      const hull = track(new THREE.MeshLambertMaterial({ color: 0x3d4a42 }));
-      const segments = [[5, 2.5], [3.6, 7.5], [2.4, 12.5]];
-      for (const [size, y] of segments) {
-        const block = new THREE.Mesh(track(new THREE.BoxGeometry(size, 5, size)), hull);
+      const hull = track(new THREE.MeshLambertMaterial({ color: 0x35433d }));
+      const darkMetal = track(new THREE.MeshLambertMaterial({ color: 0x1d2727 }));
+      const steel = track(new THREE.MeshLambertMaterial({ color: 0x68766f }));
+      const rust = track(new THREE.MeshLambertMaterial({ color: 0x71452b }));
+      const hazard = track(new THREE.MeshLambertMaterial({ color: 0xd6a72c, emissive: 0x2b1d05 }));
+      const foundation = new THREE.Mesh(track(new THREE.CylinderGeometry(4.4, 4.8, 1.1, 8)), darkMetal);
+      foundation.position.y = 0.55;
+      baseGroup.add(foundation);
+      const segments = [[5, 2.5, 5], [3.8, 7.5, 5], [2.6, 12.5, 5], [1.6, 17, 4]];
+      for (const [size, y, height] of segments) {
+        const block = new THREE.Mesh(track(new THREE.BoxGeometry(size, height, size)), hull);
         block.position.y = y;
         baseGroup.add(block);
+        const trim = new THREE.Mesh(track(new THREE.BoxGeometry(size + 0.18, 0.16, size + 0.18)), steel);
+        trim.position.y = y + height / 2;
+        baseGroup.add(trim);
       }
-      // Schuessel
-      const dish = new THREE.Mesh(
-        track(new THREE.SphereGeometry(2.4, 18, 12, 0, FULL_TURN, 0, Math.PI / 2.6)),
+      for (let index = 0; index < 16; index += 1) {
+        const angle = (index / 16) * FULL_TURN;
+        const stripe = new THREE.Mesh(track(new THREE.BoxGeometry(0.95, 0.34, 0.16)), index % 2 === 0 ? hazard : darkMetal);
+        stripe.position.set(Math.cos(angle) * 4.42, 0.72, Math.sin(angle) * 4.42);
+        stripe.rotation.y = -angle;
+        baseGroup.add(stripe);
+      }
+
+      const addBeamBetween = (start, end, radius, material) => {
+        const a = new THREE.Vector3(...start);
+        const b = new THREE.Vector3(...end);
+        const direction = b.clone().sub(a);
+        const beam = new THREE.Mesh(track(new THREE.CylinderGeometry(radius, radius, direction.length(), 6)), material);
+        beam.position.copy(a).add(b).multiplyScalar(0.5);
+        beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+        baseGroup.add(beam);
+      };
+      for (const side of [-1, 1]) {
+        for (const z of [-2.75, 2.75]) {
+          addBeamBetween([side * 2.75, 1, z], [side * 2.75, 16, z], 0.09, steel);
+        }
+        for (const y of [1.2, 5.4, 10.4]) {
+          addBeamBetween([side * 2.75, y, -2.75], [side * 2.75, y + 4, 2.75], 0.055, rust);
+          addBeamBetween([side * 2.75, y, 2.75], [side * 2.75, y + 4, -2.75], 0.055, rust);
+        }
+      }
+      for (const [size, y] of [[5.9, 5.08], [4.7, 10.08], [3.5, 15.08], [2.5, 19.08]]) {
+        const platform = new THREE.Mesh(track(new THREE.BoxGeometry(size, 0.2, size)), darkMetal);
+        platform.position.y = y;
+        baseGroup.add(platform);
+        for (const side of [-1, 1]) {
+          const railA = new THREE.Mesh(track(new THREE.BoxGeometry(size, 0.08, 0.08)), steel);
+          railA.position.set(0, y + 0.72, side * size / 2);
+          baseGroup.add(railA);
+          const railB = new THREE.Mesh(track(new THREE.BoxGeometry(size, 0.08, 0.08)), steel);
+          railB.position.set(side * size / 2, y + 0.72, 0);
+          railB.rotation.y = Math.PI / 2;
+          baseGroup.add(railB);
+        }
+      }
+      for (const [x, z, height] of [[2.65, -1.4, 12], [-2.1, 2.1, 9]]) {
+        const pipe = new THREE.Mesh(track(new THREE.CylinderGeometry(0.16, 0.16, height, 8)), rust);
+        pipe.position.set(x, 2 + height / 2, z);
+        baseGroup.add(pipe);
+        for (const y of [3, 7, 11]) {
+          const clampRing = new THREE.Mesh(track(new THREE.TorusGeometry(0.19, 0.045, 6, 10)), steel);
+          clampRing.position.set(x, y, z);
+          clampRing.rotation.x = Math.PI / 2;
+          baseGroup.add(clampRing);
+        }
+      }
+      const cableMaterial = track(new THREE.LineBasicMaterial({ color: 0x111918 }));
+      for (const side of [-1, 1]) {
+        const cable = track(new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(side * 2.4, 15, 0),
+          new THREE.Vector3(side * 5.8, 7, 1.5),
+          new THREE.Vector3(side * 6.5, 0.2, 2.5),
+        ]));
+        baseGroup.add(new THREE.Line(cable, cableMaterial));
+      }
+      const lampMaterial = track(new THREE.MeshBasicMaterial({ color: 0xd9ffb0 }));
+      for (const [x, y, z] of [[3.1, 5.8, 2.4], [-3.1, 10.8, -2.1], [1.8, 15.8, 1.4]]) {
+        const lamp = new THREE.Mesh(track(new THREE.BoxGeometry(0.55, 0.28, 0.35)), lampMaterial);
+        lamp.position.set(x, y, z);
+        lamp.lookAt(0, y - 2, 0);
+        baseGroup.add(lamp);
+      }
+      const towerLight = new THREE.PointLight(0xc5f277, 1.4, 28, 1.7);
+      towerLight.position.set(0, 15.5, 0);
+      baseGroup.add(towerLight);
+
+      const graffitiCanvas = document.createElement("canvas");
+      graffitiCanvas.width = 1024;
+      graffitiCanvas.height = 512;
+      const graffiti = graffitiCanvas.getContext("2d");
+      const graffitiText = "Doomsday Radio";
+      const words = graffitiText.split(" ");
+      graffiti.textAlign = "center";
+      graffiti.textBaseline = "middle";
+      graffiti.lineJoin = "round";
+      graffiti.font = "900 138px Impact, sans-serif";
+      graffiti.strokeStyle = "#ff3b81";
+      graffiti.lineWidth = 22;
+      graffiti.strokeText(words[0], 512, 165);
+      graffiti.fillStyle = "#c5f277";
+      graffiti.fillText(words[0], 512, 165);
+      graffiti.font = "900 196px Impact, sans-serif";
+      graffiti.strokeStyle = "#55d9ff";
+      graffiti.lineWidth = 24;
+      graffiti.strokeText(words[1], 512, 335);
+      graffiti.fillStyle = "#f2e85c";
+      graffiti.fillText(words[1], 512, 335);
+      graffiti.font = "bold 42px monospace";
+      graffiti.fillStyle = "#ff6b9f";
+      graffiti.fillText("88.6 MHZ  //  WASTELAND", 512, 455);
+      graffiti.fillStyle = "#c5f277";
+      for (let index = 0; index < 14; index += 1) {
+        const x = 170 + index * 52;
+        const length = 18 + (index % 4) * 13;
+        graffiti.fillRect(x, 405, 7, length);
+      }
+      const graffitiTexture = track(new THREE.CanvasTexture(graffitiCanvas));
+      graffitiTexture.anisotropy = 4;
+      const graffitiMaterial = track(new THREE.MeshBasicMaterial({
+        map: graffitiTexture,
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -6,
+      }));
+      for (const side of [0, 1, 2, 3]) {
+        const angle = side * Math.PI / 2;
+        const plate = new THREE.Mesh(track(new THREE.PlaneGeometry(4.75, 2.65)), graffitiMaterial);
+        plate.position.set(Math.sin(angle) * 2.53, 2.75, Math.cos(angle) * 2.53);
+        plate.rotation.y = angle;
+        baseGroup.add(plate);
+      }
+
+      baseDish = new THREE.Mesh(
+        track(new THREE.SphereGeometry(2.8, 20, 12, 0, FULL_TURN, 0, Math.PI / 2.6)),
         track(new THREE.MeshLambertMaterial({ color: 0xb8c4cc, side: THREE.DoubleSide })),
       );
-      dish.position.set(0, 15.6, 0);
-      dish.rotation.x = -0.95;
-      baseGroup.add(dish);
-      // Antenne + Beacon
-      const antenna = new THREE.Mesh(track(new THREE.CylinderGeometry(0.12, 0.12, 6, 6)), hull);
-      antenna.position.y = 18.6;
+      baseDish.position.set(0, 20.2, 0);
+      baseDish.rotation.x = -0.95;
+      baseGroup.add(baseDish);
+      addBeamBetween([0, 18.8, 0], [0, 21.2, 1.8], 0.11, steel);
+      const antenna = new THREE.Mesh(track(new THREE.CylinderGeometry(0.12, 0.16, 8, 8)), steel);
+      antenna.position.y = 24;
       baseGroup.add(antenna);
       beaconMaterial = track(new THREE.MeshBasicMaterial({ color: 0xff4433 }));
-      const beacon = new THREE.Mesh(track(new THREE.SphereGeometry(0.45, 10, 8)), beaconMaterial);
-      beacon.position.y = 21.8;
+      for (const [y, width] of [[22.5, 5.5], [24.5, 4], [26.2, 2.8]]) {
+        const bar = new THREE.Mesh(track(new THREE.BoxGeometry(width, 0.12, 0.12)), steel);
+        bar.position.y = y;
+        baseGroup.add(bar);
+        for (const side of [-1, 1]) {
+          const tip = new THREE.Mesh(track(new THREE.SphereGeometry(0.13, 7, 5)), beaconMaterial);
+          tip.position.set(side * width / 2, y, 0);
+          baseGroup.add(tip);
+        }
+      }
+      const beacon = new THREE.Mesh(track(new THREE.SphereGeometry(0.55, 12, 8)), beaconMaterial);
+      beacon.position.y = 28.2;
       baseGroup.add(beacon);
-      // Radar-Sweep
       const sweepMaterial = track(new THREE.MeshBasicMaterial({ color: 0xc5f277, transparent: true, opacity: 0.55 }));
-      radarSweep = new THREE.Mesh(track(new THREE.BoxGeometry(0.15, 0.15, 9)), sweepMaterial);
-      radarSweep.position.y = 16.2;
+      radarSweep = new THREE.Mesh(track(new THREE.BoxGeometry(0.15, 0.15, 11)), sweepMaterial);
+      radarSweep.position.y = 19.5;
       baseGroup.add(radarSweep);
-      // Broadcast-Strahl (bei Datenlieferung)
       const beamMaterial = track(new THREE.MeshBasicMaterial({
         color: 0xc5f277, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
       }));
-      broadcast.beam = new THREE.Mesh(track(new THREE.CylinderGeometry(0.9, 1.4, 70, 12, 1, true)), beamMaterial);
-      broadcast.beam.position.y = 35;
+      broadcast.beam = new THREE.Mesh(track(new THREE.CylinderGeometry(0.9, 1.4, 90, 12, 1, true)), beamMaterial);
+      broadcast.beam.position.y = 45;
       baseGroup.add(broadcast.beam);
       const ringMaterial = track(new THREE.MeshBasicMaterial({ color: 0xc5f277, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
       broadcast.ring = new THREE.Mesh(track(new THREE.RingGeometry(1, 1.5, 40)), ringMaterial);
@@ -548,7 +832,7 @@
 
     function buildCar(car, options) {
       const group = new THREE.Group();
-      group.scale.set(1.7, 1.7, 1.7);
+      group.scale.set(1.1, 1.1, 1.1);
       // YXZ: Erst Kurs (Y), dann Roll um die Fahrtrichtung (X), dann Nick (Z).
       group.rotation.order = "YXZ";
       // Fahrbare Teile in einer eigenen Gruppe, damit das Wrack bei
@@ -723,14 +1007,14 @@
       headlight.target = headlightTarget;
       bodyGroup.add(headlight);
 
-      // Schadensrauch (Quelle: Auspuff, Position wird in updateCarVisual gesetzt)
+      // Auspuff- und Schadensrauch (Position wird in updateCarVisual gesetzt)
       const smoke = [];
-      for (let index = 0; index < 4; index += 1) {
-        const material = track(new THREE.MeshBasicMaterial({ color: 0x555555, transparent: true, opacity: 0, depthWrite: false }));
-        const puff = new THREE.Mesh(track(new THREE.SphereGeometry(0.35 + index * 0.08, 8, 6)), material);
+      for (let index = 0; index < 14; index += 1) {
+        const material = track(new THREE.MeshBasicMaterial({ color: 0x090909, transparent: true, opacity: 0, depthWrite: false }));
+        const puff = new THREE.Mesh(track(new THREE.SphereGeometry(0.28 + (index % 4) * 0.055, 8, 6)), material);
         puff.position.set(-1.25, 2.0, 0.55);
         bodyGroup.add(puff);
-        smoke.push({ mesh: puff, material, phase: index / 4 });
+        smoke.push({ mesh: puff, material, phase: index / 14 });
       }
       // Daten-Partikel (Quelle: Sensor-Schuessel)
       const dataParticles = [];
@@ -796,8 +1080,8 @@
       droneGroup.visible = false;
       const visual = {
         group, bodyGroup, sensorMaterial, smoke, dataParticles, wreck, fire, fireMaterial,
-        drone: droneGroup, droneLightMaterial, beamMaterial,
-        wheels, wheelSpin: 0, lastX: undefined, lastZ: undefined,
+        drone: droneGroup, droneLightMaterial, beamMaterial, tailMaterial,
+        wheels, wheelSpin: 0, lastX: undefined, lastZ: undefined, renderX: undefined, renderZ: undefined,
         smokeClock: 0, dataClock: 0, lastStatus: car.status, pitch: 0, roll: 0,
       };
       // detached: nur das Modell bauen (Flotten-Preview), ohne Haupt-Szene
@@ -1433,8 +1717,16 @@
       visual.bodyGroup.visible = !destroyed;
       visual.wreck.visible = destroyed;
       visual.fire.visible = destroyed;
-      const groundY = terrainY(car.x, car.z);
-      visual.group.position.set(car.x, groundY, car.z);
+      if (typeof visual.renderX !== "number") {
+        visual.renderX = car.x;
+        visual.renderZ = car.z;
+      }
+      const positionJump = Math.hypot(car.x - visual.renderX, car.z - visual.renderZ);
+      const positionBlend = positionJump > 3 ? Math.min(1, dt * 4) : 1;
+      visual.renderX += (car.x - visual.renderX) * positionBlend;
+      visual.renderZ += (car.z - visual.renderZ) * positionBlend;
+      const groundY = terrainY(visual.renderX, visual.renderZ);
+      visual.group.position.set(visual.renderX, groundY, visual.renderZ);
       if (destroyed) {
         visual.drone.visible = false;
         visual.fireMaterial.opacity = 0.5 + 0.4 * Math.sin(elapsed * 12 + car.x);
@@ -1456,10 +1748,10 @@
       visual.group.rotation.set(visual.roll, -car.heading, visual.pitch);
 
       // Raeder drehen sich mit der zurueckgelegten Strecke (Achse = Z).
-      const movedX = car.x - (typeof visual.lastX === "number" ? visual.lastX : car.x);
-      const movedZ = car.z - (typeof visual.lastZ === "number" ? visual.lastZ : car.z);
-      visual.lastX = car.x;
-      visual.lastZ = car.z;
+      const movedX = visual.renderX - (typeof visual.lastX === "number" ? visual.lastX : visual.renderX);
+      const movedZ = visual.renderZ - (typeof visual.lastZ === "number" ? visual.lastZ : visual.renderZ);
+      visual.lastX = visual.renderX;
+      visual.lastZ = visual.renderZ;
       const speed = dt > 0 ? Math.hypot(movedX, movedZ) / dt : 0;
       visual.wheelSpin += speed * dt * 1.8;
       for (const spinner of visual.wheels) {
@@ -1491,19 +1783,19 @@
         visual.sensorMaterial.color.setHex(0x8fae9f);
       }
 
-      // Schadensrauch.
+      // Schwarzer Auspuffqualm, bei Tempo und Schaden deutlich staerker.
       const smoking = car.damage > 55 || car.status === "broken";
-      visual.smokeClock += dt;
+      const throttle = Math.min(1, speed / 9);
+      visual.smokeClock += dt * (0.72 + throttle * 0.95 + (smoking ? 0.65 : 0));
+      visual.tailMaterial.color.setHex(car.waiting ? 0xff1808 : 0xff4433);
       for (const puff of visual.smoke) {
-        if (!smoking) {
-          puff.material.opacity = 0;
-          continue;
-        }
-        const phase = (visual.smokeClock * 0.5 + puff.phase) % 1;
-        puff.mesh.position.y = 2.0 + phase * 3;
-        puff.mesh.position.x = -1.25 + Math.sin(phase * 6 + puff.phase * 10) * 0.3;
-        puff.mesh.position.z = 0.55;
-        puff.material.opacity = (1 - phase) * 0.5;
+        const phase = (visual.smokeClock * 0.55 + puff.phase) % 1;
+        const size = 0.5 + phase * (1.25 + throttle * 0.85 + (smoking ? 0.5 : 0));
+        puff.mesh.position.y = 2.0 + phase * (3.8 + throttle * 1.8);
+        puff.mesh.position.x = -1.25 - phase * (0.8 + throttle * 1.5) + Math.sin(phase * 6 + puff.phase * 10) * 0.32;
+        puff.mesh.position.z = 0.55 + Math.cos(phase * 5 + puff.phase * 8) * 0.28;
+        puff.mesh.scale.set(size, size * 0.82, size);
+        puff.material.opacity = (1 - phase) * (0.24 + throttle * 0.38 + (smoking ? 0.22 : 0));
       }
 
       // Daten-Partikel beim Sammeln.
@@ -1803,6 +2095,9 @@
       }
       if (radarSweep) {
         radarSweep.rotation.y += delta * 1.4;
+      }
+      if (baseDish) {
+        baseDish.rotation.y += delta * 0.35;
       }
 
       // Drohnen kreisen auf eigenen, geneigten Bahnen: ein sanftes Auf und Ab
