@@ -38,6 +38,7 @@
   const CONNECTION_LOST_FIRST_SECONDS = 90;
   const CONNECTION_LOST_INTERVAL_SECONDS = 150;
   const CONNECTION_LOST_DURATION_SECONDS = 2.5;
+  const CONNECTION_LOST_PANEL = Object.freeze({ x: 332, y: 112, width: 360, height: 116 });
 
   function connectionLostAt(time) {
     const value = Number(time);
@@ -46,6 +47,22 @@
     }
     const phase = (value - CONNECTION_LOST_FIRST_SECONDS) % CONNECTION_LOST_INTERVAL_SECONDS;
     return phase < CONNECTION_LOST_DURATION_SECONDS;
+  }
+
+  function displayGlitchAt(time) {
+    const value = Number(time);
+    if (!Number.isFinite(value) || Math.sin(value * 0.37) <= 0.985) {
+      return null;
+    }
+    const width = 180;
+    const height = 6;
+    return {
+      x: Math.floor((Math.sin(value * 0.93) * 0.5 + 0.5) * (1024 - width)),
+      y: Math.floor((Math.sin(value * 1.7) * 0.5 + 0.5) * (340 - height)),
+      width,
+      height,
+      shift: Math.round(Math.sin(value * 2.3) * 3),
+    };
   }
 
   // Wie frueher: Spur-Radien in Welt-Einheiten (X/Z-Ebene).
@@ -772,6 +789,9 @@
     boardCanvas.height = 340;
     const boardContext = boardCanvas.getContext("2d");
     const boardTexture = new THREE.CanvasTexture(boardCanvas);
+    boardTexture.minFilter = THREE.LinearFilter;
+    boardTexture.magFilter = THREE.LinearFilter;
+    boardTexture.generateMipmaps = false;
     let boardKey = null;
     let boardHeadline = "";
     let lastBoardDrawAt = -Infinity;
@@ -841,6 +861,7 @@
       }),
     );
     boardScreen.position.set(0, 0, 0.24);
+    boardScreen.renderOrder = 2;
     boardGroup.add(boardScreen);
 
     // Warnleuchte auf dem Gestell.
@@ -879,9 +900,8 @@
       ctx.textAlign = "left";
     }
 
-    // CRT-Effekte und Laufband fuer den Screen: Scanlines, Sweep-Streifen,
-    // Vignette, gelegentlicher Glitch, blinkender LIVE-Punkt, Konfetti bei
-    // der Siegerehrung und ein unten durchlaufender Ereignis-Ticker.
+    // CRT-Effekte und Laufband fuer den Screen: statische Vignette, lokale
+    // Glitches, LIVE-Punkt, Konfetti und ein unten durchlaufender Ticker.
     function drawScreenFX(ctx, t, snapshot) {
       const phase = snapshot.phase;
       // Konfetti auf dem Screen waehrend der Siegerehrung.
@@ -895,30 +915,19 @@
           ctx.fillRect(seedX + sway, fallY, 5, 9);
         }
       }
-      // Scanlines.
-      ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
-      for (let y = 0; y < 340; y += 4) {
-        ctx.fillRect(0, y, 1024, 1);
-      }
-      // Laufender Sweep-Streifen.
-      const sweepY = ((t * 70) % 420) - 40;
-      const sweepGrad = ctx.createLinearGradient(0, sweepY - 24, 0, sweepY + 24);
-      sweepGrad.addColorStop(0, "rgba(255, 255, 255, 0)");
-      sweepGrad.addColorStop(0.5, "rgba(255, 240, 200, 0.07)");
-      sweepGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
-      ctx.fillStyle = sweepGrad;
-      ctx.fillRect(0, sweepY - 24, 1024, 48);
       // Vignette.
       const vig = ctx.createRadialGradient(512, 170, 180, 512, 170, 620);
       vig.addColorStop(0, "rgba(0,0,0,0)");
       vig.addColorStop(1, "rgba(0,0,0,0.38)");
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, 1024, 340);
-      // Seltener, kurzer Pixelfehler: ein schmaler Streifen, kaum versetzt.
-      if (Math.sin(t * 0.37) > 0.985) {
-        const sy = Math.floor((Math.sin(t * 1.7) * 0.5 + 0.5) * 300);
-        const shift = Math.round(Math.sin(t * 2.3) * 3);
-        ctx.drawImage(ctx.canvas, 0, sy, 1024, 6, shift, sy, 1024, 6);
+      const glitch = displayGlitchAt(t);
+      if (glitch) {
+        ctx.drawImage(
+          ctx.canvas,
+          glitch.x, glitch.y, glitch.width, glitch.height,
+          glitch.x + glitch.shift, glitch.y, glitch.width, glitch.height,
+        );
       }
       // Ruhig pulsierender LIVE-Punkt oben rechts.
       if (phase === "running" || phase === "countdown") {
@@ -957,28 +966,31 @@
     }
 
     function drawConnectionLost(ctx, time) {
+      const { x, y, width, height } = CONNECTION_LOST_PANEL;
       const noiseFrame = Math.floor(time * CONNECTION_LOST_REFRESH_HZ);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, width, height);
+      ctx.clip();
       ctx.fillStyle = "#080b0a";
-      ctx.fillRect(0, 0, 1024, 340);
-      for (let i = 0; i < 72; i += 1) {
-        const x = (i * 157 + noiseFrame * 83) % 1024;
-        const y = (i * 73 + noiseFrame * 47) % 340;
+      ctx.fillRect(x, y, width, height);
+      for (let i = 0; i < 24; i += 1) {
+        const px = x + ((i * 83 + noiseFrame * 29) % width);
+        const py = y + ((i * 47 + noiseFrame * 17) % height);
         ctx.fillStyle = i % 3 === 0 ? "rgba(255, 110, 90, 0.24)" : "rgba(220, 235, 220, 0.12)";
-        ctx.fillRect(x, y, i % 7 === 0 ? 4 : 2, 1);
+        ctx.fillRect(px, py, i % 7 === 0 ? 4 : 2, 1);
       }
-      ctx.strokeStyle = "#a83f32";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(8, 8, 1008, 324);
-      ctx.fillStyle = "#a83f32";
-      ctx.fillRect(280, 104, 464, 3);
-      ctx.fillRect(280, 230, 464, 3);
-      boardText(ctx, "SIGNALFEHLER · KANAL 03", 512, 78, "bold 28px monospace", "#d8a92a", "center");
-      boardText(ctx, "Connection Lost", 512, 190, "bold 76px monospace", "#ff6b57", "center");
-      boardText(ctx, "NO CARRIER · BITTE WARTEN", 512, 278, "bold 24px monospace", "#d8c9a3", "center");
       ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
-      for (let y = 0; y < 340; y += 4) {
-        ctx.fillRect(0, y, 1024, 1);
+      for (let sy = y; sy < y + height; sy += 4) {
+        ctx.fillRect(x, sy, width, 1);
       }
+      ctx.restore();
+      ctx.strokeStyle = "#a83f32";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, width, height);
+      boardText(ctx, "KANAL 03", x + width / 2, y + 24, "bold 14px monospace", "#d8a92a", "center");
+      boardText(ctx, "Connection Lost", x + width / 2, y + 66, "bold 32px monospace", "#ff6b57", "center");
+      boardText(ctx, "NO CARRIER", x + width / 2, y + 96, "bold 14px monospace", "#d8c9a3", "center");
     }
 
     function drawBoard(snapshot, animTime) {
@@ -1079,9 +1091,7 @@
           pigs.slice(0, 3).forEach((pig, index) => {
             boardText(ctx, `${index + 1}. ${pig.name}`, 512, 216 + index * 36, "bold 30px sans-serif", "#d8c9a3", "center");
           });
-          // Pulsierender goldener Rahmen um den Sieger-Screen.
-          const borderPulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(animTime * 6));
-          ctx.strokeStyle = "rgba(255, 215, 120, " + borderPulse.toFixed(2) + ")";
+          ctx.strokeStyle = "rgba(255, 215, 120, 0.65)";
           ctx.lineWidth = 6;
           ctx.strokeRect(3, 3, 1018, 334);
         } else {
@@ -1163,11 +1173,10 @@
           boardText(ctx, status, 988, y, "bold 26px sans-serif", statusColor, "right");
         });
       }
+      drawScreenFX(ctx, time, snapshot);
       if (connectionLost) {
         boardHeadline = "Connection Lost";
         drawConnectionLost(ctx, time);
-      } else {
-        drawScreenFX(ctx, time, snapshot);
       }
       boardTexture.needsUpdate = true;
     }
@@ -3511,10 +3520,12 @@
     tangentYaw,
     trackBankY,
     connectionLostAt,
+    displayGlitchAt,
     BOARD_REFRESH_HZ,
     CONNECTION_LOST_REFRESH_HZ,
     CONNECTION_LOST_FIRST_SECONDS,
     CONNECTION_LOST_INTERVAL_SECONDS,
     CONNECTION_LOST_DURATION_SECONDS,
+    CONNECTION_LOST_PANEL,
   };
 });
