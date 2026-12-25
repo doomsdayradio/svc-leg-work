@@ -134,3 +134,17 @@ test("Wasteland-Details: strassenfreie Streuung, Graffiti und schwarzer Auspuff"
   assert.match(source, /baseDish\.rotation\.y \+= delta \* 0\.35/);
   assert.match(source, /terrainDiscGeometry\(node\.x, node\.z, 4\.75/);
 });
+
+test("Kaputte Autos zeigen Reparatur-Symbol und Sekunden-Countdown über dem Fahrzeug", () => {
+  const fs = require("node:fs");
+  const source = fs.readFileSync(require.resolve("../cruiser-3d.js"), "utf8");
+  assert.match(source, /repairMarker/);
+  assert.match(source, /updateRepairMarker\(visual, car, groundY\)/);
+  assert.match(source, /🔧/);
+  assert.match(source, /REPARATUR/);
+  assert.match(source, /car\.repairSecondsLeft/);
+  assert.match(source, /repairTexture\.needsUpdate = true/);
+  assert.match(source, /repairMarkers:/);
+  const view = fs.readFileSync(require.resolve("../cruiser-view.js"), "utf8");
+  assert.match(view, /car\.repairSecondsLeft/);
+});

@@ -1078,9 +1078,21 @@
         droneGroup.add(rotor);
       }
       droneGroup.visible = false;
+      const repairCanvas = document.createElement("canvas");
+      repairCanvas.width = 256;
+      repairCanvas.height = 128;
+      const repairContext = repairCanvas.getContext("2d");
+      const repairTexture = track(new THREE.CanvasTexture(repairCanvas));
+      const repairMarker = new THREE.Sprite(track(new THREE.SpriteMaterial({
+        map: repairTexture, transparent: true, depthTest: false, depthWrite: false,
+      })));
+      repairMarker.scale.set(6, 3, 1);
+      repairMarker.renderOrder = 10;
+      repairMarker.visible = false;
       const visual = {
         group, bodyGroup, sensorMaterial, smoke, dataParticles, wreck, fire, fireMaterial,
         drone: droneGroup, droneLightMaterial, beamMaterial, tailMaterial,
+        repairMarker, repairContext, repairTexture, repairSeconds: null,
         wheels, wheelSpin: 0, lastX: undefined, lastZ: undefined, renderX: undefined, renderZ: undefined,
         smokeClock: 0, dataClock: 0, lastStatus: car.status, pitch: 0, roll: 0,
       };
@@ -1088,6 +1100,7 @@
       // oder Auto-Visuals zu veraendern.
       if (!options || !options.detached) {
         scene.add(droneGroup);
+        scene.add(repairMarker);
         scene.add(group);
         carVisuals.set(car.id, visual);
       }
@@ -1707,6 +1720,37 @@
       }
     }
 
+    function updateRepairMarker(visual, car, groundY) {
+      const marker = visual.repairMarker;
+      marker.visible = car.status === "broken";
+      if (!marker.visible) {
+        visual.repairSeconds = null;
+        return;
+      }
+      marker.position.set(visual.renderX, groundY + 6.5, visual.renderZ);
+      const seconds = Math.max(0, Math.ceil(car.repairSecondsLeft || 0));
+      if (visual.repairSeconds === seconds) {
+        return;
+      }
+      visual.repairSeconds = seconds;
+      const ctx = visual.repairContext;
+      ctx.clearRect(0, 0, 256, 128);
+      ctx.fillStyle = "rgba(10, 15, 12, 0.94)";
+      ctx.fillRect(4, 4, 248, 120);
+      ctx.strokeStyle = "#ffcc66";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(4, 4, 248, 120);
+      ctx.fillStyle = "#ffcc66";
+      ctx.textAlign = "left";
+      ctx.font = "52px sans-serif";
+      ctx.fillText("🔧", 16, 82);
+      ctx.font = "bold 46px monospace";
+      ctx.fillText(`${seconds}s`, 92, 80);
+      ctx.font = "bold 18px sans-serif";
+      ctx.fillText("REPARATUR", 94, 108);
+      visual.repairTexture.needsUpdate = true;
+    }
+
     function updateCarVisual(car, dt) {
       const visual = carVisuals.get(car.id);
       if (!visual) {
@@ -1727,6 +1771,7 @@
       visual.renderZ += (car.z - visual.renderZ) * positionBlend;
       const groundY = terrainY(visual.renderX, visual.renderZ);
       visual.group.position.set(visual.renderX, groundY, visual.renderZ);
+      updateRepairMarker(visual, car, groundY);
       if (destroyed) {
         visual.drone.visible = false;
         visual.fireMaterial.opacity = 0.5 + 0.4 * Math.sin(elapsed * 12 + car.x);
@@ -2167,6 +2212,7 @@
       return {
         enabled: true,
         cars: carVisuals.size,
+        repairMarkers: [...carVisuals.values()].filter((visual) => visual.repairMarker.visible).length,
         satellites: satellites.length,
         weather: weather.current,
         camera: { x: Math.round(camera.position.x), y: Math.round(camera.position.y), z: Math.round(camera.position.z) },
