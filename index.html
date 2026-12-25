@@ -2,6 +2,15 @@
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      if (
+        (location.protocol === 'http:' || location.protocol === 'https:') &&
+        !location.pathname.endsWith('/') &&
+        !location.pathname.endsWith('.html')
+      ) {
+        location.replace(location.pathname + '/' + location.search + location.hash);
+      }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0a1512" />
     <meta name="description" content="LEG WORK (Looper Entropy Generator Work): Doomsday Radio verschlüsselt und manipulationssicher über den Stack senden. Der SLOT BOT ist der Kern, seine 7 Spiele der Hauptbestandteil — jeder Beitrag aus der Wasteland wird mit Scribs belohnt." />
