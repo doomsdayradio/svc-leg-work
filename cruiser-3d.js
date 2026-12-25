@@ -244,7 +244,7 @@
 
     function buildScenery() {
       const rockGeometry = track(new THREE.DodecahedronGeometry(1, 0));
-      const rockMaterial = track(new THREE.MeshLambertMaterial({ color: 0x3a332a, flatShading: true }));
+      const rockMaterial = track(new THREE.MeshLambertMaterial({ color: 0x3a332a }));
       for (let index = 0; index < 95; index += 1) {
         const scale = 0.45 + random() * 1.65;
         const spot = scenerySpot(12, 125, scale * 1.25);
@@ -260,9 +260,9 @@
 
       const hillGeometry = track(new THREE.SphereGeometry(1, 14, 8, 0, FULL_TURN, 0, Math.PI / 2));
       const hillMaterials = [
-        track(new THREE.MeshLambertMaterial({ color: 0x4a3b24, flatShading: true })),
-        track(new THREE.MeshLambertMaterial({ color: 0x55452a, flatShading: true })),
-        track(new THREE.MeshLambertMaterial({ color: 0x3d3422, flatShading: true })),
+        track(new THREE.MeshLambertMaterial({ color: 0x4a3b24 })),
+        track(new THREE.MeshLambertMaterial({ color: 0x55452a })),
+        track(new THREE.MeshLambertMaterial({ color: 0x3d3422 })),
       ];
       for (let index = 0; index < 22; index += 1) {
         const width = 4 + random() * 7;
@@ -1471,7 +1471,7 @@
     }
 
     function buildRock(group, obstacle) {
-      const stone = track(new THREE.MeshLambertMaterial({ color: 0x6b6f66, flatShading: true }));
+      const stone = track(new THREE.MeshLambertMaterial({ color: 0x6b6f66 }));
       const rock = new THREE.Mesh(track(new THREE.IcosahedronGeometry(obstacle.r * 0.9, 0)), stone);
       rock.position.y = obstacle.r * 0.32;
       rock.rotation.set(random() * 3, random() * 3, random() * 3);
@@ -1487,8 +1487,8 @@
     }
 
     function buildHill(group, obstacle) {
-      const sand = track(new THREE.MeshLambertMaterial({ color: 0x8a7a4f, flatShading: true }));
-      const stone = track(new THREE.MeshLambertMaterial({ color: 0x6b6f66, flatShading: true }));
+      const sand = track(new THREE.MeshLambertMaterial({ color: 0x8a7a4f }));
+      const stone = track(new THREE.MeshLambertMaterial({ color: 0x6b6f66 }));
       // Flacher, halb eingegrabener Hügel (kein Berg, nur eine Erhebung).
       const hill = new THREE.Mesh(track(new THREE.SphereGeometry(obstacle.r, 10, 7)), sand);
       hill.scale.set(1.5, 0.5, 1.2);
