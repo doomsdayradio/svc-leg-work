@@ -414,6 +414,12 @@
     font-size: 16px;
   }
 
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    min-height: 44px;
+  }
+
   .visualization-tabs,
   .cruiser-tabs,
   .rat-tabs,
@@ -658,6 +664,7 @@
   .betting-admin-actions button,
   .bot-report-dim {
     flex: 1 1 auto;
+    min-width: 44px;
     min-height: 44px;
   }
 
@@ -936,9 +943,25 @@
     min-height: 44px;
   }
 
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    min-height: 44px;
+  }
+
+  .bot-strategy-market,
+  .betting-admin-row,
+  .astro-extended-check {
+    min-height: 44px;
+  }
+
+  .bot-report-dim {
+    min-width: 44px;
+  }
+
   input[type="checkbox"] {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
   }
 
   input[type="range"] {
