@@ -194,6 +194,34 @@
         </div>
         <div data-slot-tab-panel="report" hidden aria-hidden="true">
           <div class="bot-lab-page">
+            <section class="cycle-report" id="cycle-report" aria-labelledby="cycle-report-title">
+              <header class="cycle-report-header">
+                <div class="cycle-report-heading">
+                  <span class="cycle-report-kicker">Sieben-Zyklus</span>
+                  <h2 id="cycle-report-title">Sieben Spiele. Sieben Herrscher. Ein Gratis-Dreh.</h2>
+                  <p>Schließe die Spielrunden in der Reihenfolge 1 bis 7 ab. Nur das jeweils erwartete Spiel füllt den Pfad; mit Station 7 ist der Zyklus vollendet.</p>
+                </div>
+                <div class="cycle-report-totals" aria-label="Zyklus-Bilanz">
+                  <div><strong id="cycle-report-completed">0</strong><span>Zyklen</span></div>
+                  <div><strong id="cycle-report-bonus">0</strong><span>Gratis-Drehs</span></div>
+                </div>
+              </header>
+              <div class="cycle-report-overview">
+                <div class="cycle-report-progress-copy">
+                  <span>Aktueller Zyklus</span>
+                  <output id="cycle-report-progress">0 / 7</output>
+                </div>
+                <div class="cycle-report-progress-track" id="cycle-report-progressbar" role="progressbar" aria-label="Fortschritt im aktuellen Sieben-Zyklus" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0">
+                  <span class="cycle-report-progress-fill" id="cycle-report-progress-fill"></span>
+                </div>
+                <div class="cycle-report-facts">
+                  <span class="cycle-report-fact is-next" id="cycle-report-next"></span>
+                  <span class="cycle-report-fact" id="cycle-report-ruling"></span>
+                </div>
+              </div>
+              <ol class="cycle-report-steps" id="cycle-report-steps" aria-label="Stationen des Sieben-Zyklus"></ol>
+              <p class="cycle-report-footnote">Jede Station zeigt Zahl, Planet, Sternzeichen, Wochentag und den Abschluss-Hook des Spiels. Ein Klick auf eine Station öffnet das Spiel.</p>
+            </section>
             <div class="bot-report" id="bot-report"></div>
             <section class="betting-side-section">
               <h2>Verlauf</h2>
@@ -205,7 +233,7 @@
 
       <section class="card clock-card" data-page="primetime" aria-label="Primetime" aria-hidden="true" hidden>
         <section class="passage-panel visualization-panel" aria-label="Uhr, Battle und Stats">
-          <p class="game-intro"><span class="intro-planet planet-sun" title="Sonntag · Runde abschließen mit: Primzahl-Schlag">1 · ☉ Sonne</span> Primetime zeigt die Uhr mit planetaren Stunden und Statistiken — im Battle-Tab kämpfen zwölf Uhr-Teams in Echtzeit ums Ranking, auf dessen Führenden der SLOT BOT wettet.</p>
+          <p class="game-intro"><span class="intro-planet planet-sun" title="Sonntag · Runde abschließen mit: Primzahl-Schlag"><span class="intro-planet-number">1</span><span class="intro-planet-glyph" aria-hidden="true">☉</span><span>Sonne</span></span> Primetime zeigt die Uhr mit planetaren Stunden und Statistiken — im Battle-Tab kämpfen zwölf Uhr-Teams in Echtzeit ums Ranking, auf dessen Führenden der SLOT BOT wettet.</p>
           <div class="visualization-tabs prime-tabs" role="group" aria-label="Primetime-Ansicht auswählen">
             <button type="button" data-prime-target="time" aria-pressed="true">Uhr &amp; Stats</button>
             <button type="button" data-prime-target="battle" aria-pressed="false">Battle</button>
@@ -539,7 +567,7 @@
         <div class="section-heading area-heading">
           <span class="astro-meta" id="astro-reference">UTC</span>
         </div>
-        <p class="game-intro"><span class="intro-planet planet-saturn" title="Samstag · Runde abschließen mit: Himmelslesung">7 · ♄ Saturn</span> Astro rechnet die echten Himmelsstellungen für den gewählten Zeitpunkt aus — Bahnen, Aspekte und Mondphasen, auf deren Void-of-Course-Phasen der SLOT BOT wettet.</p>
+        <p class="game-intro"><span class="intro-planet planet-saturn" title="Samstag · Runde abschließen mit: Himmelslesung"><span class="intro-planet-number">7</span><span class="intro-planet-glyph" aria-hidden="true">♄</span><span>Saturn</span></span> Astro rechnet die echten Himmelsstellungen für den gewählten Zeitpunkt aus — Bahnen, Aspekte und Mondphasen, auf deren Void-of-Course-Phasen der SLOT BOT wettet.</p>
 
         <div class="visualization-tabs astro-tabs" role="group" aria-label="Astro-Ansicht für Astronomie und Astrologie auswählen">
           <button type="button" data-astro-target="orbits" aria-pressed="true" aria-controls="astro-orbits-view astro-fortune-view astro-events-view astro-positions-view">Bahnen</button>
@@ -789,7 +817,7 @@
       </section>
 
       <section class="card traffic-card cruiser-card" data-page="traffic" aria-label="Chaos Cruiser" aria-hidden="true" hidden>
-        <p class="cruiser-intro"><span class="intro-planet planet-mars" title="Dienstag · Runde abschließen mit: Datenlieferung">3 · ♂ Mars</span> Drei Autos sammeln in Echtzeit mit Sensoren Zufallsdaten im Wasteland und müssen sie innerhalb von 90 Sekunden zur Basis „Doomsday Radio“ bringen.</p>
+        <p class="cruiser-intro"><span class="intro-planet planet-mars" title="Dienstag · Runde abschließen mit: Datenlieferung"><span class="intro-planet-number">3</span><span class="intro-planet-glyph" aria-hidden="true">♂</span><span>Mars</span></span> Drei Autos sammeln in Echtzeit mit Sensoren Zufallsdaten im Wasteland und müssen sie innerhalb von 90 Sekunden zur Basis „Doomsday Radio“ bringen.</p>
         <div class="cruiser-tabs" role="tablist" aria-label="Chaos-Cruiser-Bereiche">
           <button type="button" class="cruiser-tab" data-cruiser-tab="spiel" role="tab" aria-selected="true">Spiel</button>
           <button type="button" class="cruiser-tab" data-cruiser-tab="flotte" role="tab" aria-selected="false">Flotte</button>
@@ -826,7 +854,7 @@
       </section>
 
       <section class="card rat-aim-card" data-page="rat-aim" aria-label="Rat-Aim" aria-hidden="true" hidden>
-        <p class="game-intro"><span class="intro-planet planet-mercury" title="Mittwoch · Runde abschließen mit: Salve aus vier Schüssen">4 · ☿ Merkur</span> Laufratten rennen in vier Seilrädern und bewegen so die Vorrichtung, die im Rhythmus des Abzugs auf die leicht schwebende Zielscheibe schießt — in der Auswertung siehst du, wie treffsicher die Schüsse sind.</p>
+        <p class="game-intro"><span class="intro-planet planet-mercury" title="Mittwoch · Runde abschließen mit: Salve aus vier Schüssen"><span class="intro-planet-number">4</span><span class="intro-planet-glyph" aria-hidden="true">☿</span><span>Merkur</span></span> Laufratten rennen in vier Seilrädern und bewegen so die Vorrichtung, die im Rhythmus des Abzugs auf die leicht schwebende Zielscheibe schießt — in der Auswertung siehst du, wie treffsicher die Schüsse sind.</p>
 
         <div class="rat-tabs" role="tablist" aria-label="Rat-Aim-Bereiche">
           <button type="button" class="rat-tab" data-rat-tab="arena" role="tab" aria-selected="true">Arena</button>
@@ -899,7 +927,7 @@
       </section>
 
       <section class="card race-card" data-page="race" aria-label="Motoradschweine" aria-hidden="true" hidden>
-        <p class="race-intro"><span class="intro-planet planet-jupiter" title="Donnerstag · Runde abschließen mit: Rennende">6 · ♃ Jupiter</span> Sechs Schweine ziehen Streitwagen durch die Ödlandarena — vier Runden, Windschatten und kluge Kraft-Einteilung entscheiden das Rennen, auf dessen Sieger der SLOT BOT wettet.</p>
+        <p class="race-intro"><span class="intro-planet planet-jupiter" title="Donnerstag · Runde abschließen mit: Rennende"><span class="intro-planet-number">6</span><span class="intro-planet-glyph" aria-hidden="true">♃</span><span>Jupiter</span></span> Sechs Schweine ziehen Streitwagen durch die Ödlandarena — vier Runden, Windschatten und kluge Kraft-Einteilung entscheiden das Rennen, auf dessen Sieger der SLOT BOT wettet.</p>
 
         <div class="race-hud" role="group" aria-label="Rennen-Status">
           <div><span>Phase</span><output id="race-phase" aria-live="off">Startvorbereitung</output></div>
@@ -926,7 +954,7 @@
       </section>
 
       <section class="card shakespeare-card" data-page="shakespeare" aria-label="Shakespeare Monkey" aria-hidden="true" hidden>
-        <p class="game-intro"><span class="intro-planet planet-venus" title="Freitag · Runde abschließen mit: Wort-Treffer">5 · ♀ Venus</span> Fünf Cyberpunk-Affen hämmern nach dem Infinite-Monkey-Theorem auf Tastaturen, bis Shakespeares Wörter erkannt werden — kurze 3×, mittlere 10×, dann lange seltene; der SLOT BOT wettet auf die Treffer-Zeitpunkte.</p>
+        <p class="game-intro"><span class="intro-planet planet-venus" title="Freitag · Runde abschließen mit: Wort-Treffer"><span class="intro-planet-number">5</span><span class="intro-planet-glyph" aria-hidden="true">♀</span><span>Venus</span></span> Fünf Cyberpunk-Affen hämmern nach dem Infinite-Monkey-Theorem auf Tastaturen, bis Shakespeares Wörter erkannt werden — kurze 3×, mittlere 10×, dann lange seltene; der SLOT BOT wettet auf die Treffer-Zeitpunkte.</p>
 
         <div class="shakespeare-tabs" role="tablist" aria-label="Shakespeare-Bereiche">
           <button type="button" class="shakespeare-tab" data-shakespeare-tab="affen" role="tab" aria-selected="true">Affen</button>
@@ -978,7 +1006,7 @@
       </section>
 
       <section class="card killcoin-card" data-page="killcoin" aria-label="Nagelbrett" aria-hidden="true" hidden>
-        <p class="game-intro"><span class="intro-planet planet-moon" title="Montag · Runde abschließen mit: Coin-Landung">2 · ☽ Mond</span> Alle 30 Sekunden fällt ein Kill-Coin durchs Nagelbrett — gerade Nägel entscheiden 50/50, krumme lenken 66/33 in ihre Richtung, und der SLOT BOT wettet auf die Seite, in der er landet.</p>
+        <p class="game-intro"><span class="intro-planet planet-moon" title="Montag · Runde abschließen mit: Coin-Landung"><span class="intro-planet-number">2</span><span class="intro-planet-glyph" aria-hidden="true">☽</span><span>Mond</span></span> Alle 30 Sekunden fällt ein Kill-Coin durchs Nagelbrett — gerade Nägel entscheiden 50/50, krumme lenken 66/33 in ihre Richtung, und der SLOT BOT wettet auf die Seite, in der er landet.</p>
 
         <div class="killcoin-layout">
           <div class="killcoin-stage-wrap">
