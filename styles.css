@@ -34,7 +34,7 @@ output {
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   align-content: start;
-  gap: 24px;
+  gap: 0;
   padding: 24px;
 }
 
@@ -42,15 +42,21 @@ output {
    16:9-Buehnen trotz umbrechender Intro-Texte ohne Scrollen passen. */
 @media (max-height: 850px) {
   .app-shell {
-    gap: 12px;
+    gap: 0;
     padding: 12px;
   }
 }
 
 .card {
+  position: relative;
   width: min(100%, 1720px, max(320px, calc((100vh - var(--view-chrome)) * 16 / 9)));
   min-width: 0;
   padding: clamp(8px, 1.2vw, 14px);
+  border: 1px solid #1d3329;
+  border-top: 0;
+  border-radius: 0 0 16px 16px;
+  background: linear-gradient(180deg, rgba(38, 62, 53, 0.72) 0, #0b1714 56px);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.18);
 }
 
 /* SLOT-BOT-View: eigene Chrome (Maschine + Spiele darunter muessen auf
@@ -70,23 +76,34 @@ body[data-active-page="shakespeare"] { --view-chrome: 240px; }
 body[data-active-page="killcoin"] { --view-chrome: 257px; }
 
 .page-nav {
+  position: relative;
+  z-index: 2;
   width: min(100%, 1720px, max(var(--nav-floor, 320px), calc((100vh - var(--view-chrome)) * 16 / 9 + var(--nav-extra, 0px))));
   display: flex;
   gap: 6px;
   padding: 6px;
-  border-radius: 14px;
-  background: #0b1714;
+  border: 1px solid #1d3329;
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(180deg, #10231c, #0b1714);
 }
 
 .page-nav a {
+  position: relative;
+  display: inline-flex;
   flex: 1 1 0;
-  padding: 9px 14px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
   border-radius: 9px;
   color: #91a69b;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
+  line-height: 1.25;
   text-align: center;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .page-nav a:hover {
@@ -95,9 +112,21 @@ body[data-active-page="killcoin"] { --view-chrome: 257px; }
 }
 
 .page-nav a[aria-current="page"] {
+  border-radius: 9px 9px 0 0;
   color: #d7f8b5;
   background: #263e35;
   box-shadow: inset 0 0 0 1px #3f5b4c;
+}
+
+.page-nav a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -7px;
+  left: 0;
+  height: 7px;
+  background: #263e35;
+  pointer-events: none;
 }
 
 .page-nav a:focus-visible {
@@ -109,11 +138,11 @@ body[data-active-page="killcoin"] { --view-chrome: 257px; }
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  padding: 9px 14px;
+  padding: 10px 12px;
   border-radius: 9px;
   color: #ffd27a;
   background: rgba(255, 210, 122, 0.08);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.08em;
   white-space: nowrap;
@@ -153,11 +182,25 @@ body[data-active-page="killcoin"] { --view-chrome: 257px; }
   color: #f6c85f;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1100px) {
   .page-nav {
     flex-wrap: wrap;
   }
 
+  .page-nav a {
+    flex: 1 1 20%;
+  }
+
+  .page-nav a[aria-current="page"] {
+    border-radius: 9px;
+  }
+
+  .page-nav a[aria-current="page"]::before {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
   .page-nav a {
     flex: 1 1 30%;
   }
@@ -2478,7 +2521,7 @@ noscript {
   }
 
   .app-shell {
-    gap: 16px;
+    gap: 0;
     padding: 10px;
   }
 
@@ -3591,9 +3634,9 @@ noscript {
 /* Ein-Satz-Erklaerung oben auf jeder Spiel-Seite (wie .cruiser-intro). */
 .game-intro {
   margin: 0 0 14px;
-  color: #91a69b;
-  font-size: 13px;
-  line-height: 1.5;
+  color: #a7b8ae;
+  font-size: 15px;
+  line-height: 1.55;
 }
 
 /* Sieben-Zyklus: Planeten-Farben, Nav-Glyphen, Intro-Badges */
@@ -3605,10 +3648,22 @@ noscript {
 .planet-jupiter { --planet: #e67e22; }
 .planet-saturn { --planet: #f1c40f; }
 
-.page-nav a .nav-planet {
-  margin-left: 6px;
-  font-size: 12px;
+.page-nav a .nav-cycle-number {
+  flex-shrink: 0;
   color: var(--planet, #8fae9f);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+
+.page-nav a .nav-planet {
+  flex-shrink: 0;
+  margin-left: 0;
+  color: var(--planet, #8fae9f);
+  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", sans-serif;
+  font-size: 19px;
+  line-height: 1;
 }
 
 .page-nav a[data-ruled="true"] {
@@ -3620,10 +3675,41 @@ noscript {
 }
 
 .intro-planet {
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 8px 4px 0;
+  padding: 3px 9px 3px 4px;
+  border: 1px solid var(--planet);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
   color: var(--planet);
-  margin-right: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  vertical-align: middle;
   white-space: nowrap;
+}
+
+.intro-planet-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--planet);
+  color: #07100e;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.intro-planet-glyph {
+  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", sans-serif;
+  font-size: 23px;
+  line-height: 1;
+  text-shadow: 0 0 10px var(--planet);
 }
 
 /* Kutte-Warnung als Browser-Popup (ersetzt den nativen confirm()-Dialog) */

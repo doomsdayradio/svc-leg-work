@@ -3504,6 +3504,78 @@ test("SLOT BOT: Zyklus-Anzeige ist eine 7x7-Matrix aus Zahlen und Sternzeichen",
   assert.match(secondDiag.attributes.title, /Krebs/);
 });
 
+test("Report: Sieben-Zyklus zeigt detaillierte Stationen und aktualisiert den Fortschritt", () => {
+  const harness = createHarness(1000, false);
+  const steps = harness.elements.get("#cycle-report-steps");
+  assert.equal(steps.children.length, 7);
+  assert.equal(harness.elements.get("#cycle-report-progress").textContent, "0 / 7");
+  assert.equal(harness.elements.get("#cycle-report-progressbar").attributes["aria-valuenow"], "0");
+  assert.equal(harness.elements.get("#cycle-report-completed").textContent, "0");
+  assert.equal(harness.elements.get("#cycle-report-bonus").textContent, "0");
+  assert.match(harness.elements.get("#cycle-report-next").textContent, /Nächste Station: 1 · ☉ Primetime/);
+  assert.match(harness.elements.get("#cycle-report-ruling").textContent, /Tagesherrscher:/);
+
+  const first = steps.children[0];
+  assert.equal(first.dataset.cycleGame, "primetime");
+  assert.equal(first.dataset.status, "next");
+  assert.equal(first.children[0].attributes.href, "#primetime");
+  assert.equal(first.children[0].attributes["aria-current"], "step");
+  const firstText = getDeepText(first);
+  for (const expected of ["1", "☉", "Primetime", "Sonne", "Löwe", "Sonntag", "Primzahl-Schlag", "Als Nächstes"]) {
+    assert.ok(firstText.includes(expected), `Erste Station enthält ${expected}`);
+  }
+  assert.equal(steps.children[1].dataset.status, "open");
+
+  harness.navigate("#primetime");
+  harness.setPrime(true);
+  harness.setTimestamp(1001);
+  harness.tick();
+  assert.equal(harness.window.__primeDebug.cycleStore.getState().progress, 1);
+  assert.equal(harness.elements.get("#cycle-report-progress").textContent, "1 / 7");
+  assert.equal(harness.elements.get("#cycle-report-progressbar").attributes["aria-valuenow"], "1");
+  assert.equal(steps.children[0].dataset.status, "complete");
+  assert.equal(steps.children[1].dataset.status, "next");
+  assert.match(harness.elements.get("#cycle-report-next").textContent, /2 · ☽ Nagelbrett/);
+});
+
+test("Navigation: Zyklus-Nummer und Planetenglyph stehen vor jedem Spiel-Namen", () => {
+  const harness = createHarness(1000, false);
+  const expected = {
+    primetime: ["1", "☉"],
+    killcoin: ["2", "☽"],
+    traffic: ["3", "♂"],
+    "rat-aim": ["4", "☿"],
+    shakespeare: ["5", "♀"],
+    race: ["6", "♃"],
+    astro: ["7", "♄"],
+  };
+  for (const [key, [number, glyph]] of Object.entries(expected)) {
+    const link = harness.elements.get(`[data-page-link="${key}"]`);
+    assert.equal(link.children.length, 2, `${key}: Nummer und Glyphe`);
+    assert.match(link.children[0].className, /nav-cycle-number/);
+    assert.equal(link.children[0].textContent, number);
+    assert.match(link.children[1].className, /nav-planet/);
+    assert.equal(link.children[1].textContent.replace(/\uFE0E/g, ""), glyph);
+  }
+});
+
+test("Tab-Seiten und Intro-Badges nutzen die verbundene, große Nummer-Symbol-Darstellung", () => {
+  const html = fs.readFileSync(require.resolve("../index.html"), "utf8");
+  const css = fs.readFileSync(require.resolve("../styles.css"), "utf8");
+  const reportStart = html.indexOf('data-slot-tab-panel="report"');
+  const cycleReport = html.indexOf('id="cycle-report"');
+  const bettingReport = html.indexOf('id="bot-report"');
+  assert.ok(reportStart >= 0 && cycleReport > reportStart && cycleReport < bettingReport);
+  assert.equal((html.match(/class="intro-planet-number"/g) || []).length, 7);
+  assert.equal((html.match(/class="intro-planet-glyph"/g) || []).length, 7);
+  assert.match(css, /\.app-shell\s*\{[^}]*gap: 0;/);
+  assert.match(css, /\.page-nav\s*\{[^}]*border-bottom: 0;[^}]*border-radius: 16px 16px 0 0;/);
+  assert.match(css, /\.card\s*\{[^}]*border-top: 0;[^}]*border-radius: 0 0 16px 16px;/);
+  assert.match(css, /\.page-nav a\[aria-current="page"\]::before\s*\{[^}]*bottom: -7px;/);
+  assert.match(css, /\.page-nav a \.nav-planet\s*\{[^}]*font-size: 19px;/);
+  assert.match(css, /\.intro-planet-glyph\s*\{[^}]*font-size: 23px;/);
+});
+
 test("Astro: Aspektmuster und Planetare Stunden oben, Tabellen standardmaessig eingeklappt", () => {
   const html = fs.readFileSync(require.resolve("../index.html"), "utf8");
   const views = [

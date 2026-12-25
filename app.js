@@ -1263,6 +1263,7 @@
   // ---------------------------------------------------------- Sieben-Zyklus
 
   let lastCycleSig = "";
+  let lastCycleReportSig = "";
   let lastRulingKey = "";
   let ratShotSeen = 0;
   let ratShotAcc = 0;
@@ -1289,7 +1290,89 @@
     }
   }
 
+  function renderCycleReport() {
+    if (!cycleStore || !window.CycleGame) {
+      return;
+    }
+    const container = document.querySelector("#cycle-report");
+    if (!container) {
+      return;
+    }
+    const state = cycleStore.getState();
+    const expected = cycleStore.expected();
+    const ruling = window.CycleGame.rulingGame(new Date());
+    const games = window.CycleGame.CYCLE_GAMES;
+    const sig = `${state.progress}|${state.bonusSpins}|${state.completed}|${ruling ? ruling.key : ""}`;
+    if (sig === lastCycleReportSig) {
+      return;
+    }
+    lastCycleReportSig = sig;
+    const element = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) {
+        node.setAttribute("class", className);
+      }
+      if (text !== undefined) {
+        node.textContent = text;
+      }
+      return node;
+    };
+    document.querySelector("#cycle-report-completed").textContent = String(state.completed);
+    document.querySelector("#cycle-report-bonus").textContent = String(state.bonusSpins);
+    document.querySelector("#cycle-report-progress").textContent = `${state.progress} / ${games.length}`;
+    const progressBar = document.querySelector("#cycle-report-progressbar");
+    progressBar.setAttribute("aria-valuenow", String(state.progress));
+    progressBar.setAttribute("aria-valuetext", `${state.progress} von ${games.length} Stationen abgeschlossen`);
+    document.querySelector("#cycle-report-progress-fill").style.setProperty("width", `${state.progress / games.length * 100}%`);
+    const nextOut = document.querySelector("#cycle-report-next");
+    nextOut.setAttribute("class", `cycle-report-fact is-next${expected ? ` planet-${expected.planet.toLowerCase()}` : ""}`);
+    nextOut.textContent = expected
+      ? `Nächste Station: ${expected.number} · ${expected.glyph} ${expected.label} — ${expected.hook}`
+      : "Alle Stationen abgeschlossen";
+    const rulingOut = document.querySelector("#cycle-report-ruling");
+    rulingOut.setAttribute("class", `cycle-report-fact${ruling ? ` planet-${ruling.planet.toLowerCase()}` : ""}`);
+    rulingOut.textContent = ruling
+      ? `Tagesherrscher: ${ruling.glyph} ${ruling.planetDe} · ${ruling.weekdayDe} · ${ruling.label}`
+      : "";
+    const steps = games.map((game, index) => {
+      const complete = index < state.progress;
+      const next = Boolean(expected && expected.key === game.key);
+      const status = complete ? "complete" : (next ? "next" : "open");
+      const statusLabel = complete ? "Abgeschlossen" : (next ? "Als Nächstes" : "Noch offen");
+      const item = element("li", `cycle-report-step is-${status} planet-${game.planet.toLowerCase()}`);
+      item.dataset.cycleGame = game.key;
+      item.dataset.status = status;
+      const link = element("a", "cycle-report-step-link");
+      link.setAttribute("href", `#${game.key}`);
+      link.setAttribute("aria-label", `Station ${game.number}: ${game.label}, ${statusLabel}. Spiel öffnen`);
+      if (next) {
+        link.setAttribute("aria-current", "step");
+      }
+      const marker = element("span", "cycle-report-step-marker");
+      marker.append(
+        element("span", "cycle-report-step-number", String(game.number)),
+        element("span", "cycle-report-step-glyph", game.glyph),
+      );
+      const body = element("span", "cycle-report-step-body");
+      const title = element("span", "cycle-report-step-title");
+      title.append(
+        element("strong", null, game.label),
+        element("span", `cycle-report-step-state is-${status}`, statusLabel),
+      );
+      body.append(
+        title,
+        element("span", "cycle-report-step-meta", `${game.planetDe} · ${game.signGlyph}\uFE0E ${game.sign} · ${game.weekdayDe}`),
+        element("span", "cycle-report-step-hook", `Runde abschließen: ${game.hook}`),
+      );
+      link.append(marker, body);
+      item.appendChild(link);
+      return item;
+    });
+    document.querySelector("#cycle-report-steps").replaceChildren(...steps);
+  }
+
   function renderCycleTracker() {
+    renderCycleReport();
     if (!cycleStore || !window.CycleGame) {
       return;
     }
@@ -1366,6 +1449,7 @@
       return;
     }
     lastRulingKey = ruling.key;
+    renderCycleReport();
     const dayOut = document.querySelector("#slot-bot-day");
     if (dayOut) {
       dayOut.setAttribute("class", `slot-bot-day planet-${ruling.planet.toLowerCase()}`);
@@ -1379,7 +1463,7 @@
     }
   }
 
-  // Nav-Glyphen an die Spiel-Links haengen (statisch bleibt das HTML schlank).
+  // Nav-Glyphen und Nummern vor die Spiel-Links setzen.
   function decorateCycleNav() {
     if (!window.CycleGame) {
       return;
@@ -1389,12 +1473,21 @@
       if (!link || link.dataset.planet) {
         continue;
       }
+      const label = link.textContent.trim();
       link.dataset.planet = game.planet.toLowerCase();
+      if (label) {
+        link.setAttribute("aria-label", `${game.number} · ${game.planetDe} · ${label}`);
+      }
+      const number = document.createElement("span");
+      number.setAttribute("class", `nav-cycle-number planet-${game.planet.toLowerCase()}`);
+      number.setAttribute("aria-hidden", "true");
+      number.textContent = String(game.number);
       const glyph = document.createElement("span");
       glyph.setAttribute("class", `nav-planet planet-${game.planet.toLowerCase()}`);
       glyph.setAttribute("title", `Nr. ${game.number} · ${game.planetDe} · ${game.weekdayDe}`);
-      glyph.textContent = game.glyph;
-      link.appendChild(glyph);
+      glyph.setAttribute("aria-hidden", "true");
+      glyph.textContent = game.glyph + "\uFE0E";
+      link.prepend(number, glyph);
     }
   }
 
