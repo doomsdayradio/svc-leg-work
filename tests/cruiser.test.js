@@ -1036,11 +1036,9 @@ test("Flotten-Langlauf: keine Fahrzeugkollisionen und weiterhin Lieferungen", ()
   };
   let minimumDistance = Infinity;
   let dumps = 0;
-  let sawTrafficWait = false;
   for (let step = 0; step < 1800; step += 1) {
     const events = CruiserGame.update(state, 0.1, rng);
     dumps += events.filter((event) => event.kind === "dump" && event.amount > 0).length;
-    sawTrafficWait = sawTrafficWait || state.cars.some((car) => car.trafficWaiting);
     const moving = state.cars.filter((car) => car.status === CruiserGame.STATUS.OUT
       || car.status === CruiserGame.STATUS.RETURNING);
     for (let first = 0; first < moving.length; first += 1) {
@@ -1054,7 +1052,6 @@ test("Flotten-Langlauf: keine Fahrzeugkollisionen und weiterhin Lieferungen", ()
     }
   }
   assert.ok(minimumDistance >= 2.9, `kleinster Fahrzeugabstand ${minimumDistance.toFixed(2)}`);
-  assert.equal(sawTrafficWait, true, "Kreuzungswartezeiten treten auf");
   assert.ok(dumps > 0, "trotz Vorfahrtregeln werden Daten geliefert");
 });
 
@@ -1127,6 +1124,7 @@ test("Gestaffelte Basisdienste lassen frühestens nach einer Sekunde ein Auto fa
 
 test("Anti-Deadlock: 15 Langläufe bleiben kollisionsfrei und in Bewegung", () => {
   let sawReroute = false;
+  let sawTrafficWait = false;
   for (const seedValue of [1, 2, 3, 4, 5, 6, 7, 11, 22, 33, 42, 44, 55, 99, 12345]) {
     const state = CruiserGame.createState();
     let seed = seedValue;
@@ -1147,6 +1145,7 @@ test("Anti-Deadlock: 15 Langläufe bleiben kollisionsfrei und in Bewegung", () =
       const events = CruiserGame.update(state, 0.1, rng);
       dumps += events.filter((event) => event.kind === "dump" && event.amount > 0).length;
       sawReroute = sawReroute || events.some((event) => event.kind === "reroute");
+      sawTrafficWait = sawTrafficWait || state.cars.some((entry) => entry.trafficWaiting);
       const operational = state.cars.filter((entry) => entry.status === CruiserGame.STATUS.OUT
         || entry.status === CruiserGame.STATUS.RETURNING);
       const moving = operational.filter((entry) => !entry.waiting && !entry.trafficWaiting);
@@ -1187,4 +1186,5 @@ test("Anti-Deadlock: 15 Langläufe bleiben kollisionsfrei und in Bewegung", () =
     assert.ok(dumps > 0, `Seed ${seedValue}: keine Lieferung`);
   }
   assert.equal(sawReroute, true, "Anti-Deadlock-Routenwechsel werden tatsächlich genutzt");
+  assert.equal(sawTrafficWait, true, "Kreuzungswartezeiten werden tatsächlich genutzt");
 });
