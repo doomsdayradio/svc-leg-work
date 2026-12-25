@@ -1,0 +1,7 @@
+/dist/
+.env
+*.key
+*.pem
+secrets/
+media/
+logs/

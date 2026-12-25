@@ -1,0 +1,88 @@
+name: LEG WORK auf Bunny S3 veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-leg-work
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Start an ntfy melden
+        continue-on-error: true
+        env:
+          NTFY_DOOMSDAY_BUILDS: ${{ secrets.NTFY_DOOMSDAY_BUILDS }}
+          STATUS: START
+        run: &notify |
+          set -euo pipefail
+          : "${NTFY_DOOMSDAY_BUILDS:?NTFY_DOOMSDAY_BUILDS fehlt}"
+          repo="${GITHUB_REPOSITORY#*/}"
+          timestamp="$(TZ=Europe/Berlin date '+%Y-%m-%d %H:%M:%S %Z')"
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          message="${repo} | ${timestamp} | ${STATUS} | ${GITHUB_WORKFLOW} | Event: ${GITHUB_EVENT_NAME} | Branch: ${GITHUB_REF_NAME} | Run: ${run_url}"
+          curl --fail --silent --show-error --output /dev/null \
+            --connect-timeout 5 --max-time 20 \
+            -H "Authorization: Bearer ${NTFY_DOOMSDAY_BUILDS}" \
+            -H "Title: ${repo} | ${STATUS} | ${GITHUB_WORKFLOW}" \
+            --data-binary "$message" \
+            https://ntfy.bot.omg.lol/doomsday-github-action
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Abhängigkeiten installieren, prüfen und Website bauen
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run check
+          npm test
+          npm run build
+
+      - name: Website im Content-Bucket veröffentlichen
+        env:
+          CONTENT_S3_ENDPOINT_URL: ${{ secrets.CONTENT_S3_ENDPOINT_URL }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CONTENT_S3_ZONE_NAME }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CONTENT_S3_PW }}
+          AWS_EC2_METADATA_DISABLED: "true"
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+        run: |
+          set -euo pipefail
+          : "${CONTENT_S3_ENDPOINT_URL:?CONTENT_S3_ENDPOINT_URL fehlt}"
+          : "${AWS_ACCESS_KEY_ID:?CONTENT_S3_ZONE_NAME fehlt}"
+          : "${AWS_SECRET_ACCESS_KEY:?CONTENT_S3_PW fehlt}"
+          endpoint="${CONTENT_S3_ENDPOINT_URL%/}"
+          if [[ ! "$endpoint" =~ ^https://([a-z]+)-s3\.storage\.bunnycdn\.com$ ]]; then
+            echo "CONTENT_S3_ENDPOINT_URL ist kein unterstützter Bunny-S3-Endpunkt." >&2
+            exit 1
+          fi
+          export AWS_DEFAULT_REGION="${BASH_REMATCH[1]}"
+          target="s3://${AWS_ACCESS_KEY_ID}/leg-work/"
+          aws s3 sync dist/ "$target" --endpoint-url "$endpoint" --only-show-errors \
+            --no-follow-symlinks --exclude index.html
+          aws s3 cp dist/index.html "$target" --endpoint-url "$endpoint" --only-show-errors
+
+      - name: Ergebnis an ntfy melden
+        if: always()
+        continue-on-error: true
+        env:
+          NTFY_DOOMSDAY_BUILDS: ${{ secrets.NTFY_DOOMSDAY_BUILDS }}
+          STATUS: "ENDE: ${{ job.status }}"
+        run: *notify
