@@ -27,13 +27,25 @@ function car(state, id = "car-1") {
   return CruiserGame.findCar(state, id);
 }
 
+function isolateCar(state, keepId) {
+  for (const other of state.cars) {
+    if (other.id === keepId) {
+      continue;
+    }
+    other.status = CruiserGame.STATUS.DESTROYED;
+    other.respawnTimer = 999;
+    other.x = 1000;
+    other.z = 1000;
+  }
+}
+
 test("createState: drei Autos an der Basis, klares Wetter", () => {
   const state = CruiserGame.createState();
   assert.equal(state.cars.length, 3);
   assert.deepEqual(state.cars.map((c) => c.name), ["Rostfalle", "Staubteufel", "Chromschwein"]);
   for (const c of state.cars) {
     assert.equal(c.status, "base");
-    assert.ok(Math.abs(Math.hypot(c.x, c.z) - 9) < 1e-9, "eigener Parkplatz um die Basis");
+    assert.ok(Math.abs(Math.hypot(c.x, c.z) - 12) < 1e-9, "eigener Parkplatz ausserhalb der Fahrspuren");
     assert.ok(CruiserGame.distanceToRoad(c.x, c.z) > CruiserGame.ROAD_HALF_WORLD);
   }
   assert.equal(new Set(state.cars.map((c) => `${c.x}|${c.z}`)).size, 3, "kein ueberlappender Parkplatz");
@@ -266,6 +278,7 @@ test("Rueckkehr an der Basis dumpt die Daten und schreibt Punkte gut", () => {
   home.cargo = 50;
   home.cargoValue = 80;
   home.sensors = ["radio"];
+  isolateCar(state, home.id);
   const events = CruiserGame.update(state, 0.5, constant(0.5));
   const dump = events.find((event) => event.kind === "dump");
   assert.ok(dump, "Dump-Ereignis");
@@ -768,6 +781,7 @@ test("Regel: Auch die Abfahrt von der Basis meidete Ankunfts-Kante", () => {
   car.progress = 1;
   car.cargo = 50;
   car.cargoValue = 120;
+  isolateCar(state, car.id);
   const rng = () => 0.4;
   CruiserGame.update(state, 0.1, rng); // Ankunft -> dumpCargo
   assert.equal(car.status, CruiserGame.STATUS.BASE, "an der Basis");
@@ -802,7 +816,7 @@ test("Fahrspuren: Gegenverkehr und Knoten haben ausreichenden Abstand", () => {
   }
 });
 
-test("Gegenverkehr: wartende Richtung faehrt nach der Vorbeifahrt weiter", () => {
+test("Gegenverkehr: getrennte Richtspuren lassen beide ohne Blockade vorbei", () => {
   const state = CruiserGame.createState();
   state.weather.endsAt = 999;
   state.laser.nextAt = 999;
@@ -822,20 +836,27 @@ test("Gegenverkehr: wartende Richtung faehrt nach der Vorbeifahrt weiter", () =>
     car.z = point.z;
     car.heading = point.heading;
   }
-  const waitingProgress = second.progress;
+  const initial = [first.progress, second.progress];
   CruiserGame.update(state, 0.05, () => 0.5);
-  assert.equal(second.trafficWaiting, true);
-  assert.equal(second.progress, waitingProgress);
-  assert.equal(CruiserGame.getSnapshot(state).cars[1].waiting, true);
-  let resumed = false;
+  assert.equal(first.trafficWaiting, false);
+  assert.equal(second.trafficWaiting, false);
+  assert.ok(first.progress > initial[0]);
+  assert.ok(second.progress > initial[1]);
+  assert.equal(CruiserGame.getSnapshot(state).cars[1].waiting, false);
+  let passed = false;
+  let minimumDistance = Infinity;
   for (let index = 0; index < 80; index += 1) {
     CruiserGame.update(state, 0.05, () => 0.5);
-    if (second.progress !== waitingProgress || second.from !== "wild" || second.to !== "base") {
-      resumed = true;
+    minimumDistance = Math.min(minimumDistance, Math.hypot(first.x - second.x, first.z - second.z));
+    if (first.from !== "base" || first.to !== "wild"
+      || second.from !== "wild" || second.to !== "base"
+      || first.progress + second.progress >= 1) {
+      passed = true;
       break;
     }
   }
-  assert.equal(resumed, true, "Wartendes Auto faehrt nach der Vorbeifahrt weiter");
+  assert.equal(passed, true, "beide Autos fahren aneinander vorbei");
+  assert.ok(minimumDistance >= 2.9, `Mindestabstand ${minimumDistance}`);
 });
 
 test("Flotten-Langlauf: keine Fahrzeugkollisionen und weiterhin Lieferungen", () => {
@@ -867,4 +888,135 @@ test("Flotten-Langlauf: keine Fahrzeugkollisionen und weiterhin Lieferungen", ()
   assert.ok(minimumDistance >= 2.9, `kleinster Fahrzeugabstand ${minimumDistance.toFixed(2)}`);
   assert.equal(sawTrafficWait, true, "Kreuzungswartezeiten treten auf");
   assert.ok(dumps > 0, "trotz Vorfahrtregeln werden Daten geliefert");
+});
+
+test("Reparatur dauert zufaellig 15 bis 30 Sekunden und liefert einen Countdown", () => {
+  assert.equal(CruiserGame.repairDurationForRng(() => 0), 15);
+  assert.equal(CruiserGame.repairDurationForRng(() => 1), 30);
+  assert.equal(CruiserGame.repairDurationForRng(() => 0.5), 22.5);
+  const state = CruiserGame.createState();
+  const patient = car(state);
+  patient.status = CruiserGame.STATUS.OUT;
+  patient.x = 0;
+  patient.z = -45;
+  patient.damage = 95;
+  patient.tripTime = 5;
+  state.laser.active = {
+    satIndex: 0,
+    target: { x: 0, z: -45, carId: patient.id },
+    phase: "warning",
+    endsAt: state.time + 0.05,
+  };
+  const events = CruiserGame.update(state, 0.1, constant(0.5));
+  assert.equal(patient.status, CruiserGame.STATUS.BROKEN);
+  assert.equal(patient.repairDuration, 22.5);
+  assert.ok(events.some((event) => event.kind === "broken" && event.secondsLeft === 23));
+  const snapshot = CruiserGame.getSnapshot(state).cars.find((entry) => entry.id === patient.id);
+  assert.equal(snapshot.repairSecondsLeft, 23);
+  assert.equal(snapshot.repairDuration, 22.5);
+  assert.ok(snapshot.repairProgress >= 0 && snapshot.repairProgress < 0.02);
+});
+
+test("Werkstatt-Regel: nur ein Auto gleichzeitig kaputt, andere fahren schadensbegrenzt zurück", () => {
+  const state = CruiserGame.createState();
+  const [broken, returning] = state.cars;
+  broken.status = CruiserGame.STATUS.BROKEN;
+  broken.repairTimer = 20;
+  broken.repairDuration = 20;
+  broken.x = 1000;
+  broken.z = 1000;
+  returning.status = CruiserGame.STATUS.OUT;
+  returning.from = "wild";
+  returning.to = "rad1";
+  returning.progress = 0.5;
+  returning.x = 0;
+  returning.z = -45;
+  returning.damage = 95;
+  returning.tripTime = 5;
+  state.laser.active = {
+    satIndex: 0,
+    target: { x: 0, z: -45, carId: returning.id },
+    phase: "warning",
+    endsAt: state.time + 0.05,
+  };
+  CruiserGame.update(state, 0.1, constant(0.5));
+  assert.equal(returning.status, CruiserGame.STATUS.RETURNING);
+  assert.equal(returning.damage, CruiserGame.RETURN_DAMAGE);
+  assert.equal(state.cars.filter((entry) => entry.status === CruiserGame.STATUS.BROKEN
+    || entry.status === CruiserGame.STATUS.DESTROYED).length, 1);
+  assert.ok(broken.repairTimer < 20, "bestehende Reparatur wird nicht neu gestartet");
+});
+
+test("Gestaffelte Basisdienste lassen frühestens nach einer Sekunde ein Auto fahren", () => {
+  const state = CruiserGame.createState();
+  state.weather.endsAt = 999;
+  state.laser.nextAt = 999;
+  state.nextClosureAt = 999;
+  run(state, 1.1, constant(0.5));
+  assert.ok(state.cars.some((entry) => entry.status === CruiserGame.STATUS.OUT
+    || entry.status === CruiserGame.STATUS.RETURNING));
+});
+
+test("Anti-Deadlock: 15 Langläufe bleiben kollisionsfrei und in Bewegung", () => {
+  let sawReroute = false;
+  for (const seedValue of [1, 2, 3, 4, 5, 6, 7, 11, 22, 33, 42, 44, 55, 99, 12345]) {
+    const state = CruiserGame.createState();
+    let seed = seedValue;
+    const rng = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed / 2147483648;
+    };
+    const waits = new Map();
+    let zeroActive = 0;
+    let zeroMoving = 0;
+    let maxZeroActive = 0;
+    let maxZeroMoving = 0;
+    let maxWait = 0;
+    let maxUnavailable = 0;
+    let minimumDistance = Infinity;
+    let dumps = 0;
+    for (let step = 0; step < 3000; step += 1) {
+      const events = CruiserGame.update(state, 0.1, rng);
+      dumps += events.filter((event) => event.kind === "dump" && event.amount > 0).length;
+      sawReroute = sawReroute || events.some((event) => event.kind === "reroute");
+      const operational = state.cars.filter((entry) => entry.status === CruiserGame.STATUS.OUT
+        || entry.status === CruiserGame.STATUS.RETURNING);
+      const moving = operational.filter((entry) => !entry.waiting && !entry.trafficWaiting);
+      if (state.time > 5) {
+        zeroActive = operational.length === 0 ? zeroActive + 0.1 : 0;
+        zeroMoving = moving.length === 0 ? zeroMoving + 0.1 : 0;
+        maxZeroActive = Math.max(maxZeroActive, zeroActive);
+        maxZeroMoving = Math.max(maxZeroMoving, zeroMoving);
+      }
+      maxUnavailable = Math.max(maxUnavailable, state.cars.filter((entry) => entry.status === CruiserGame.STATUS.BROKEN
+        || entry.status === CruiserGame.STATUS.DESTROYED).length);
+      for (const entry of operational) {
+        const blocker = CruiserGame.findCar(state, entry.trafficBlockerId);
+        const blockedByTraffic = !blocker || blocker.status === CruiserGame.STATUS.OUT
+          || blocker.status === CruiserGame.STATUS.RETURNING;
+        if ((entry.waiting || entry.trafficWaiting) && blockedByTraffic) {
+          waits.set(entry.id, (waits.get(entry.id) || 0) + 0.1);
+          maxWait = Math.max(maxWait, waits.get(entry.id));
+        } else {
+          waits.set(entry.id, 0);
+        }
+      }
+      for (let first = 0; first < operational.length; first += 1) {
+        for (let second = first + 1; second < operational.length; second += 1) {
+          minimumDistance = Math.min(minimumDistance, Math.hypot(
+            operational[first].x - operational[second].x,
+            operational[first].z - operational[second].z,
+          ));
+        }
+      }
+    }
+    assert.ok(maxZeroActive <= 3, `Seed ${seedValue}: aktive Flotte fehlt ${maxZeroActive}s`);
+    assert.ok(maxZeroMoving <= 3, `Seed ${seedValue}: keine Bewegung für ${maxZeroMoving}s`);
+    assert.ok(maxWait <= 4.5, `Seed ${seedValue}: Einzelwartezeit ${maxWait}s`);
+    assert.ok(maxUnavailable <= 1, `Seed ${seedValue}: zu viele Werkstattautos`);
+    assert.ok(!Number.isFinite(minimumDistance) || minimumDistance >= 2.9,
+      `Seed ${seedValue}: Mindestabstand ${minimumDistance}`);
+    assert.ok(dumps > 0, `Seed ${seedValue}: keine Lieferung`);
+  }
+  assert.equal(sawReroute, true, "Anti-Deadlock-Routenwechsel werden tatsächlich genutzt");
 });

@@ -173,7 +173,7 @@
       refs.progress.hidden = !showProgress;
       if (showProgress) {
         if (car.status === "broken") {
-          refs.progressLabel.value = `Reparatur-Drohne: ${Math.round(car.repairProgress * 100)} %`;
+          refs.progressLabel.value = `🔧 Reparatur: ${car.repairSecondsLeft}s · ${Math.round(car.repairProgress * 100)} %`;
           refs.progressBar.style.setProperty("width", `${Math.round(car.repairProgress * 100)}%`);
         } else {
           refs.progressLabel.value = `Neuaufbau: ${Math.round(car.respawnProgress * 100)} %`;

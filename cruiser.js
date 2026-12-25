@@ -126,18 +126,23 @@
 
   const CAR_SPEED = 16; // Welteinheiten pro Sekunde
   const ROAD_HALF_WORLD = 4.0; // visuelle Fahrbahn-Halbbreite (3D), fuer Hindernis-Freiraum
-  const CAR_SLOT_OFFSET = 2.1;
+  const CAR_SLOT_OFFSET = 3.2;
+  const NODE_QUEUE_SPACING = 6.0;
   const CAR_FOLLOW_DISTANCE = 5.8;
   const CAR_COLLISION_DISTANCE = 3.3;
-  const JUNCTION_CLEARANCE = 8;
+  const JUNCTION_CLEARANCE = CAR_COLLISION_DISTANCE;
   const TRIP_LIMIT = 90; // Sekunden bis die Daten verfallen
   const CARGO_CAP = 100;
   const DAMAGE_MAX = 100;
   const RETURN_DAMAGE = 65; // Bot kehrt ab diesem Schaden zurueck
   const RETURN_DEADLINE_SOON = 20; // ... oder wenn nur noch so viel Zeit bleibt
-  const SERVICE_TIME = 6; // Sekunden an der Basis vor dem naechsten Start
-  const REPAIR_TIME = 14; // Reparatur-Drohne unterwegs + Schrauben
+  const SERVICE_TIME = 3; // Sekunden an der Basis vor dem naechsten Start
+  const REPAIR_MIN_SECONDS = 15;
+  const REPAIR_MAX_SECONDS = 30;
+  const REPAIR_TIME = REPAIR_MIN_SECONDS;
   const RESPAWN_TIME = 25; // Neuaufbau nach Totalverlust
+  const NODE_WAIT_UTURN_DELAY = 1.5;
+  const UTURN_COOLDOWN = 8;
   const REPAIRED_DAMAGE = 25; // Schaden nach der Reparatur
   const LASER_RADIUS = 14;
   const LASER_WARNING = 3.5;
@@ -150,6 +155,10 @@
   const DEPTH_VALUE_PER_HOP = 0.1;
   const EVENT_LIMIT = 60; // Log-Tab zeigt die volle Historie (war 14).
   const SAMPLE_EVENT_INTERVAL = 3;
+
+  function repairDurationForRng(rng) {
+    return REPAIR_MIN_SECONDS + rng() * (REPAIR_MAX_SECONDS - REPAIR_MIN_SECONDS);
+  }
 
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
@@ -379,10 +388,14 @@
   function carPointOnEdge(car, aId, bId, t) {
     const point = pointOnEdge(aId, bId, t);
     const slotIndex = typeof car.baseSlot === "number" ? car.baseSlot : Number(car.id.split("-")[1]) - 1;
-    const angle = (60 + slotIndex * 120) * Math.PI / 180;
+    const progress = clamp(num(t, 0), 0, 1);
+    const nodeBlend = Math.pow(Math.cos(Math.PI * progress), 2);
+    const queueOffset = (slotIndex - 1) * NODE_QUEUE_SPACING * nodeBlend;
+    const directionX = Math.cos(point.heading);
+    const directionZ = Math.sin(point.heading);
     return {
-      x: point.x + Math.cos(angle) * CAR_SLOT_OFFSET,
-      z: point.z + Math.sin(angle) * CAR_SLOT_OFFSET,
+      x: point.x + directionZ * CAR_SLOT_OFFSET + directionX * queueOffset,
+      z: point.z - directionX * CAR_SLOT_OFFSET + directionZ * queueOffset,
       heading: point.heading,
     };
   }
@@ -410,6 +423,15 @@
   function isEdgeClosed(state, key) {
     const endsAt = state.closures ? state.closures[key] : undefined;
     return typeof endsAt === "number" && endsAt > state.time;
+  }
+
+  function isEdgeUnavailable(state, aId, bId) {
+    const key = edgeKey(aId, bId);
+    if (isEdgeClosed(state, key)) {
+      return true;
+    }
+    return state.cars.some((car) => (car.status === STATUS.BROKEN || car.status === STATUS.DESTROYED)
+      && car.from !== car.to && edgeKey(car.from, car.to) === key);
   }
 
   function updateClosures(state, rng) {
@@ -472,8 +494,8 @@
   function baseParkingSlot(index) {
     const home = findNode("base");
     const angle = (60 + index * 120) * Math.PI / 180;
-    const x = home.x + Math.cos(angle) * 9;
-    const z = home.z + Math.sin(angle) * 9;
+    const x = home.x + Math.cos(angle) * 12;
+    const z = home.z + Math.sin(angle) * 12;
     return { x, z, heading: Math.atan2(home.z - z, home.x - x) };
   }
 
@@ -498,14 +520,18 @@
       damage: 0,
       tripTime: 0,
       deadlineHit: false,
-      serviceTimer: SERVICE_TIME,
+      serviceTimer: 1 + index * 1.5,
       repairTimer: 0,
+      repairDuration: REPAIR_TIME,
       respawnTimer: 0,
       sampling: false,
       waiting: false,
       trafficWaiting: false,
       trafficBlockerId: null,
-      yieldUntil: 0,
+      trafficWaitingSince: 0,
+      waitStartedAt: 0,
+      uturnCooldownUntil: 0,
+      reverseUntil: 0,
       waitLogged: false,
       arrivedFrom: null,
       lastSampleEventAt: -99,
@@ -582,7 +608,7 @@
     const scatter = findWeather(state.weather.type).laserScatterMul;
     // Mit einer gewissen Chance zielt die Drohne direkt auf ein Auto.
     const moving = state.cars.filter((car) => car.status === STATUS.OUT
-      || car.status === STATUS.RETURNING || car.status === STATUS.BROKEN);
+      || car.status === STATUS.RETURNING);
     if (moving.length > 0 && rng() < LASER_CAR_TARGET_CHANCE / scatter) {
       const car = moving[Math.floor(rng() * moving.length)];
       return {
@@ -600,11 +626,26 @@
   }
 
   function damageCar(state, car, amount, reason, rng) {
+    if (car.status === STATUS.BROKEN || car.status === STATUS.DESTROYED) {
+      return;
+    }
     car.damage = clamp(car.damage + amount, 0, DAMAGE_MAX);
     if (car.damage < DAMAGE_MAX) {
       return;
     }
-    if (reason === "laser" && rng() < LASER_DESTROY_CHANCE) {
+    const workshopBusy = state.cars.some((other) => other !== car
+      && (other.status === STATUS.BROKEN || other.status === STATUS.DESTROYED));
+    if (workshopBusy) {
+      car.damage = RETURN_DAMAGE;
+      car.sampling = false;
+      const returnReason = "Werkstatt besetzt — schadensbegrenzte Rückkehr";
+      if (car.status === STATUS.OUT) {
+        becomeReturning(state, car, returnReason);
+      } else {
+        logEvent(state, "return", `${car.name} ${returnReason}.`);
+        emit(state, { kind: "return", carId: car.id, carName: car.name, reason: returnReason });
+      }
+    } else if (reason === "laser" && rng() < LASER_DESTROY_CHANCE) {
       car.status = STATUS.DESTROYED;
       car.respawnTimer = RESPAWN_TIME;
       car.cargo = 0;
@@ -614,15 +655,25 @@
       emit(state, { kind: "loss", carId: car.id, carName: car.name, reason: "Drohnen-Laser" });
     } else {
       car.status = STATUS.BROKEN;
-      car.repairTimer = REPAIR_TIME;
+      car.repairDuration = repairDurationForRng(rng);
+      car.repairTimer = car.repairDuration;
       car.sampling = false;
-      logEvent(state, "broken", `${car.name} ist kaputt (${reason}) — Reparatur-Drohne ist unterwegs.`);
-      emit(state, { kind: "broken", carId: car.id, carName: car.name, reason });
+      logEvent(state, "broken", `${car.name} ist kaputt (${reason}) — Reparatur in ${Math.ceil(car.repairDuration)} s.`);
+      emit(state, {
+        kind: "broken",
+        carId: car.id,
+        carName: car.name,
+        reason,
+        repairDuration: car.repairDuration,
+        secondsLeft: Math.ceil(car.repairTimer),
+      });
     }
     car.waiting = false;
     car.trafficWaiting = false;
     car.trafficBlockerId = null;
-    car.yieldUntil = 0;
+    car.trafficWaitingSince = 0;
+    car.waitStartedAt = 0;
+    car.reverseUntil = 0;
   }
 
   function updateLaser(state, rng) {
@@ -668,7 +719,7 @@
       active.endsAt = state.time + LASER_FIRING;
       const hits = [];
       for (const car of state.cars) {
-        if (car.status !== STATUS.OUT && car.status !== STATUS.RETURNING && car.status !== STATUS.BROKEN) {
+        if (car.status !== STATUS.OUT && car.status !== STATUS.RETURNING) {
           continue;
         }
         const distance = Math.hypot(car.x - active.target.x, car.z - active.target.z);
@@ -747,40 +798,28 @@
       return null;
     }
     const candidate = carPointOnEdge(car, fromId, toId, progress);
+    const clearance = JUNCTION_CLEARANCE;
     for (const other of state.cars) {
+      const operational = isTrafficCar(other);
       const stationary = other.status === STATUS.BASE || other.status === STATUS.BROKEN || other.status === STATUS.DESTROYED;
-      if (other === car || (!isTrafficCar(other) && !stationary)) {
+      if (other === car || (!operational && !stationary)) {
         continue;
       }
       const distance = Math.hypot(candidate.x - other.x, candidate.z - other.z);
-      if (stationary) {
-        if (distance < CAR_COLLISION_DISTANCE + 0.5) {
-          return other;
-        }
-        continue;
-      }
+      const currentDistance = Math.hypot(num(car.x, candidate.x) - other.x, num(car.z, candidate.z) - other.z);
       const sameEdge = edgeKey(fromId, toId) === edgeKey(other.from, other.to);
-      if (sameEdge && fromId === other.from && toId === other.to) {
-        if (progress < other.progress && distance < CAR_FOLLOW_DISTANCE) {
-          return other;
-        }
-        continue;
+      if (operational && sameEdge && fromId === other.from && toId === other.to
+        && progress < other.progress && distance < CAR_FOLLOW_DISTANCE && distance < currentDistance) {
+        return other;
       }
-      if (sameEdge && fromId === other.to && toId === other.from) {
-        const curve = edgeCurveInfo(fromId, toId);
-        const hasPriority = fromId === curve.a;
-        if (!hasPriority && progress + other.progress < 1 && distance < JUNCTION_CLEARANCE) {
-          return other;
-        }
+      if (distance < clearance && distance < currentDistance) {
+        return other;
       }
     }
     return null;
   }
 
   function trafficBlockerForCar(state, car, fromId, toId, progress) {
-    if (state.time < num(car.yieldUntil, 0)) {
-      return findCar(state, car.trafficBlockerId);
-    }
     return findTrafficBlocker(state, car, fromId, toId, progress);
   }
 
@@ -790,32 +829,23 @@
     car.progress = 0;
   }
 
-  function pickNextNode(state, car, rng, arrivedFrom) {
-    // Regel: Niemals die Kante zuruecknehmen, auf der man angekommen ist.
-    // Sind alle Alternativkanten gesperrt, wartet das Auto an der Kreuzung
-    // (Rueckgabe null), statt umzukehren.
-    const openOptions = neighbors(car.to).filter((option) => option.node !== arrivedFrom
-      && !isEdgeClosed(state, edgeKey(car.to, option.node)));
+  function pickNextNode(state, car, rng, arrivedFrom, allowUTurn = false, excludedNodes = null) {
+    const excluded = excludedNodes || new Set();
+    const openOptions = neighbors(car.to).filter((option) => (allowUTurn || option.node !== arrivedFrom)
+      && !excluded.has(option.node) && !isEdgeUnavailable(state, car.to, option.node));
+    const routeBlocked = (key) => {
+      const parts = key.split("|");
+      return isEdgeUnavailable(state, parts[0], parts[1]);
+    };
     if (car.status === STATUS.RETURNING) {
-      // Kuerzester Weg nach Hause — dessen erster Schritt darf nicht die
-      // Ankunfts-Kante sein.
-      const blocked = (key) => isEdgeClosed(state, key);
-      let path = shortestPath(car.to, "base", blocked);
-      if (!path || path.length <= 1) {
-        path = shortestPath(car.to, "base");
-      }
-      if (path && path.length > 1 && path[1] !== arrivedFrom) {
+      const path = shortestPath(car.to, "base", routeBlocked);
+      if (path && path.length > 1 && openOptions.some((option) => option.node === path[1])) {
         return path[1];
       }
-      // Der Direktweg waere ein U-Turn: Alternativroute ueber einen anderen
-      // offenen Nachbarn suchen (kuerzeste gewinnt).
       let best = null;
       for (const option of openOptions) {
-        let sub = shortestPath(option.node, "base", blocked);
-        if (!sub || sub.length <= 1) {
-          sub = shortestPath(option.node, "base");
-        }
-        if (!sub || sub.length <= 1) {
+        const sub = shortestPath(option.node, "base", routeBlocked);
+        if (!sub || sub.length === 0 || (sub.length <= 1 && option.node !== "base")) {
           continue;
         }
         const candidate = [car.to, ...sub];
@@ -825,12 +855,9 @@
       }
       return best ? best[1] : null;
     }
-    // Unterwegs: gewichtete Zufallswahl unter den regelkonformen Optionen.
     if (openOptions.length === 0) {
       return null;
     }
-    // Bot: gewichtete Zufallswahl — Sensor-Zonen sind attraktiv, Masten
-    // bei Funkrauschen an Bord eher nicht.
     let best = openOptions[0];
     let bestScore = -Infinity;
     for (const option of openOptions) {
@@ -860,27 +887,32 @@
   // car.from bleibt dabei die Ankunfts-Kante — sie braucht die Regel beim
   // naechsten Versuch noch.
   function tryStartNextLeg(state, car, rng) {
-    const next = pickNextNode(state, car, rng, car.from);
+    const waited = car.waiting ? state.time - num(car.waitStartedAt, state.time) : 0;
+    const allowUTurn = waited >= NODE_WAIT_UTURN_DELAY && state.time >= num(car.uturnCooldownUntil, 0);
+    const next = pickNextNode(state, car, rng, car.from, allowUTurn);
     if (next === null || next === undefined) {
+      if (!car.waiting) {
+        car.waitStartedAt = state.time;
+      }
       car.waiting = true;
+      car.trafficWaiting = false;
+      car.trafficBlockerId = null;
       return false;
     }
-    const blocker = trafficBlockerForCar(state, car, car.to, next, 0);
-    if (blocker) {
-      car.waiting = true;
-      car.trafficWaiting = true;
-      car.trafficBlockerId = blocker.id;
-      return false;
-    }
+    const isUTurn = next === car.from;
     car.waiting = false;
     car.trafficWaiting = false;
     car.trafficBlockerId = null;
+    car.trafficWaitingSince = 0;
+    car.waitStartedAt = 0;
     car.waitLogged = false;
+    if (isUTurn) {
+      car.uturnCooldownUntil = state.time + UTURN_COOLDOWN;
+    }
     if (car.status === STATUS.RETURNING) {
       startLeg(car, next);
       return true;
     }
-    // Unterwegs: neues Ziel waehlen (der Bot erkundet weiter).
     if (car.to === car.target || rng() < 0.35) {
       car.target = next;
     }
@@ -922,12 +954,16 @@
     // darf nicht sofort auf demselben Weg zurueckfahren (Kein-U-Turn-Regel).
     car.arrivedFrom = car.from;
     car.status = STATUS.BASE;
-    car.serviceTimer = SERVICE_TIME;
+    car.serviceTimer = state.cars.some((other) => other !== car
+      && (other.status === STATUS.OUT || other.status === STATUS.RETURNING)) ? SERVICE_TIME : 0.5;
     car.target = "base";
     car.sampling = false;
     car.waiting = false;
     car.trafficWaiting = false;
     car.trafficBlockerId = null;
+    car.trafficWaitingSince = 0;
+    car.waitStartedAt = 0;
+    car.reverseUntil = 0;
   }
 
   function departCar(state, car, rng) {
@@ -956,12 +992,14 @@
     car.from = "base";
     car.to = "base";
     car.progress = 0;
-    const firstLeg = pickNextNode(state, car, rng, car.arrivedFrom || car.from)
-      || neighbors(car.to).map((option) => option.node)
-        .find((node) => node !== car.arrivedFrom && !isEdgeClosed(state, edgeKey(car.to, node)))
-      || neighbors(car.to).map((option) => option.node)
-        .find((node) => !isEdgeClosed(state, edgeKey(car.to, node)))
-      || neighbors(car.to)[0].node;
+    const firstLeg = pickNextNode(state, car, rng, car.arrivedFrom || car.from);
+    if (firstLeg === null || firstLeg === undefined) {
+      car.status = STATUS.BASE;
+      car.target = "base";
+      car.serviceTimer = 0.5;
+      car.trafficBlockerId = null;
+      return;
+    }
     const blocker = trafficBlockerForCar(state, car, "base", firstLeg, 0);
     if (blocker) {
       car.status = STATUS.BASE;
@@ -972,6 +1010,9 @@
     }
     car.damage = Math.max(0, car.damage - 20);
     car.trafficBlockerId = null;
+    car.trafficWaitingSince = 0;
+    car.waitStartedAt = 0;
+    car.reverseUntil = 0;
     startLeg(car, firstLeg);
     const start = carPointOnEdge(car, car.from, car.to, 0);
     car.x = start.x;
@@ -1021,6 +1062,38 @@
     }
   }
 
+  function tryRerouteBlockedLeg(state, car, blocker, rng) {
+    const waited = state.time - num(car.trafficWaitingSince, state.time);
+    const mutual = blocker && blocker.trafficBlockerId === car.id;
+    const delay = mutual ? 1.5 : 2;
+    if (waited < delay || state.time < num(car.uturnCooldownUntil, 0)) {
+      return false;
+    }
+    car.waiting = false;
+    car.trafficWaiting = false;
+    car.trafficBlockerId = null;
+    car.trafficWaitingSince = 0;
+    car.waitStartedAt = 0;
+    car.uturnCooldownUntil = state.time + UTURN_COOLDOWN;
+    if (car.progress >= 0.3) {
+      car.reverseUntil = state.time + 1.2;
+      logEvent(state, "reroute", `${car.name} setzt nach der Wartezeit kurz zurück, damit der Weg wieder frei wird.`);
+      emit(state, { kind: "reroute", carId: car.id, carName: car.name, reason: "reverse" });
+      return true;
+    }
+    const currentNode = car.from;
+    const blockedNode = car.to;
+    car.from = blockedNode;
+    car.to = currentNode;
+    car.progress = 0;
+    if (!tryStartNextLeg(state, car, rng)) {
+      return true;
+    }
+    logEvent(state, "reroute", `${car.name} umfährt die Blockade über ${findNode(car.to).name}.`);
+    emit(state, { kind: "reroute", carId: car.id, carName: car.name, from: car.from, to: car.to });
+    return true;
+  }
+
   function updateCar(state, car, dt, rng) {
     const weather = findWeather(state.weather.type);
 
@@ -1028,7 +1101,7 @@
       car.respawnTimer -= dt;
       if (car.respawnTimer <= 0) {
         const fresh = createCar(Number(car.id.split("-")[1]) - 1);
-        fresh.serviceTimer = 2;
+        fresh.serviceTimer = 1;
         Object.assign(car, fresh);
         logEvent(state, "spawn", `${car.name} ist neu gebaut und an Doomsday Radio einsatzbereit.`);
         emit(state, { kind: "spawn", carId: car.id, carName: car.name });
@@ -1042,6 +1115,12 @@
         car.damage = REPAIRED_DAMAGE;
         car.status = STATUS.RETURNING;
         car.target = "base";
+        car.waiting = false;
+        car.trafficWaiting = false;
+        car.trafficBlockerId = null;
+        car.trafficWaitingSince = 0;
+        car.waitStartedAt = 0;
+        car.reverseUntil = 0;
         logEvent(state, "repair", `${car.name} ist repariert und kehrt mit der Ladung zurück.`);
         emit(state, { kind: "repair", carId: car.id, carName: car.name });
       }
@@ -1079,6 +1158,49 @@
       return;
     }
 
+    if (car.reverseUntil > 0) {
+      car.tripTime += dt;
+      car.sampling = false;
+      const speed = CAR_SPEED * weather.speedMul * 0.65;
+      const curve = edgeCurveInfo(car.from, car.to);
+      const length = Math.max(1, curve.length);
+      const nextProgress = car.progress - (speed * dt) / length;
+      const blocker = trafficBlockerForCar(state, car, car.from, car.to, clamp(nextProgress, 0, 1));
+      if (blocker) {
+        if (!car.trafficWaitingSince) {
+          car.trafficWaitingSince = state.time;
+        }
+        car.trafficWaiting = true;
+        car.trafficBlockerId = blocker.id;
+      } else {
+        car.progress = Math.max(0, nextProgress);
+        car.trafficWaiting = false;
+        car.trafficBlockerId = null;
+        car.trafficWaitingSince = 0;
+        const point = carPointOnEdge(car, car.from, car.to, car.progress);
+        car.x = point.x;
+        car.z = point.z;
+        car.heading = point.heading + Math.PI;
+      }
+      checkDeadline(state, car);
+      if (car.progress <= 0) {
+        const currentNode = car.from;
+        const blockedNode = car.to;
+        car.from = blockedNode;
+        car.to = currentNode;
+        car.progress = 0;
+        car.reverseUntil = 0;
+        car.uturnCooldownUntil = state.time + UTURN_COOLDOWN;
+        if (tryStartNextLeg(state, car, rng)) {
+          logEvent(state, "reroute", `${car.name} hat zurückgesetzt und nutzt jetzt eine freie Alternativroute.`);
+          emit(state, { kind: "reroute", carId: car.id, carName: car.name, from: car.from, to: car.to });
+        }
+      } else if (state.time >= car.reverseUntil) {
+        car.reverseUntil = 0;
+      }
+      return;
+    }
+
     // Unterwegs (out oder returning).
     car.tripTime += dt;
     const speed = CAR_SPEED * weather.speedMul * (car.status === STATUS.RETURNING ? 1.15 : 1)
@@ -1088,14 +1210,21 @@
     const nextProgress = car.progress + (speed * dt) / length;
     const blocker = trafficBlockerForCar(state, car, car.from, car.to, clamp(nextProgress, 0, 1));
     if (blocker) {
+      if (!car.trafficWaitingSince) {
+        car.trafficWaitingSince = state.time;
+      }
       car.trafficWaiting = true;
       car.trafficBlockerId = blocker.id;
       car.sampling = false;
+      if (tryRerouteBlockedLeg(state, car, blocker, rng)) {
+        return;
+      }
       checkDeadline(state, car);
       return;
     }
     car.trafficWaiting = false;
     car.trafficBlockerId = null;
+    car.trafficWaitingSince = 0;
     car.progress = nextProgress;
     car.distanceDriven += speed * dt;
 
@@ -1167,65 +1296,6 @@
     }
   }
 
-  function motionSnapshot(car) {
-    return {
-      x: car.x,
-      z: car.z,
-      heading: car.heading,
-      from: car.from,
-      to: car.to,
-      progress: car.progress,
-      target: car.target,
-      arrivedFrom: car.arrivedFrom,
-      distanceDriven: car.distanceDriven,
-      waiting: car.waiting,
-      waitLogged: car.waitLogged,
-    };
-  }
-
-  function motionChanged(car, snapshot) {
-    return car.x !== snapshot.x || car.z !== snapshot.z || car.from !== snapshot.from
-      || car.to !== snapshot.to || car.progress !== snapshot.progress;
-  }
-
-  function restoreMotion(car, snapshot) {
-    for (const key of ["x", "z", "heading", "from", "to", "progress", "target", "arrivedFrom", "distanceDriven", "waiting", "waitLogged"]) {
-      car[key] = snapshot[key];
-    }
-  }
-
-  function enforceTrafficClearance(state, previousStates) {
-    for (let iteration = 0; iteration < 12; iteration += 1) {
-      let collision = null;
-      for (let first = 0; first < state.cars.length && !collision; first += 1) {
-        for (let second = first + 1; second < state.cars.length; second += 1) {
-          const a = state.cars[first];
-          const b = state.cars[second];
-          if (Math.hypot(a.x - b.x, a.z - b.z) < CAR_COLLISION_DISTANCE) {
-            collision = [a, b];
-            break;
-          }
-        }
-      }
-      if (!collision) {
-        break;
-      }
-      const [a, b] = collision;
-      const aMoved = motionChanged(a, previousStates.get(a.id));
-      const bMoved = motionChanged(b, previousStates.get(b.id));
-      const restoreA = aMoved === bMoved ? a.id > b.id : aMoved;
-      const restored = restoreA ? a : b;
-      const other = restoreA ? b : a;
-      restoreMotion(restored, previousStates.get(restored.id));
-      restored.trafficBlockerId = other.id;
-      restored.trafficWaiting = restored.status === STATUS.OUT || restored.status === STATUS.RETURNING;
-      restored.yieldUntil = state.time + 0.5;
-      other.trafficWaiting = false;
-      other.trafficBlockerId = null;
-      other.yieldUntil = 0;
-    }
-  }
-
   // --- Oeffentliche API ---------------------------------------------------
 
   // Echtzeit-Update. deltaSeconds nach oben deckeln (Tab war inaktiv).
@@ -1251,10 +1321,16 @@
     updateLaser(state, random);
     updateClosures(state, random);
 
-    const previousStates = new Map(state.cars.map((car) => [car.id, motionSnapshot(car)]));
-    for (const car of state.cars) {
+    const waitDuration = (car) => {
+      if (!car.waiting && !car.trafficWaiting) {
+        return 0;
+      }
+      const since = car.waiting ? num(car.waitStartedAt, state.time) : num(car.trafficWaitingSince, state.time);
+      return Math.max(0, state.time - since);
+    };
+    const orderedCars = [...state.cars].sort((a, b) => waitDuration(b) - waitDuration(a) || a.id.localeCompare(b.id));
+    for (const car of orderedCars) {
       updateCar(state, car, dt, random);
-      enforceTrafficClearance(state, previousStates);
     }
 
     // Gegenverkehr einmalig pro Begegnung melden.
@@ -1373,7 +1449,11 @@
         waiting: Boolean((car.status === STATUS.OUT || car.status === STATUS.RETURNING) && (car.waiting || car.trafficWaiting)),
         trafficWaiting: Boolean((car.status === STATUS.OUT || car.status === STATUS.RETURNING) && car.trafficWaiting),
         trafficBlockerId: car.trafficBlockerId || null,
-        repairProgress: car.status === STATUS.BROKEN ? clamp(1 - car.repairTimer / REPAIR_TIME, 0, 1) : 0,
+        repairProgress: car.status === STATUS.BROKEN && car.repairDuration > 0
+          ? clamp(1 - car.repairTimer / car.repairDuration, 0, 1)
+          : 0,
+        repairSecondsLeft: car.status === STATUS.BROKEN ? Math.max(0, Math.ceil(car.repairTimer)) : 0,
+        repairDuration: car.status === STATUS.BROKEN ? car.repairDuration : 0,
         respawnProgress: car.status === STATUS.DESTROYED ? clamp(1 - car.respawnTimer / RESPAWN_TIME, 0, 1) : 0,
         serviceTimer: Math.max(0, Math.ceil(car.serviceTimer)),
       })),
@@ -1414,7 +1494,11 @@
     RETURN_DAMAGE,
     SERVICE_TIME,
     REPAIR_TIME,
+    REPAIR_MIN_SECONDS,
+    REPAIR_MAX_SECONDS,
     RESPAWN_TIME,
+    NODE_WAIT_UTURN_DELAY,
+    UTURN_COOLDOWN,
     LASER_RADIUS,
     LASER_WARNING,
     LASER_FIRING,
@@ -1434,10 +1518,12 @@
     OBSTACLES,
     ROAD_HALF_WORLD,
     CAR_SLOT_OFFSET,
+    NODE_QUEUE_SPACING,
     CAR_FOLLOW_DISTANCE,
     CAR_COLLISION_DISTANCE,
     JUNCTION_CLEARANCE,
     isEdgeClosed,
+    isEdgeUnavailable,
     neighbors,
     shortestPath,
     pickNextNode,
@@ -1456,5 +1542,6 @@
     getSnapshot,
     serializeState,
     restoreState,
+    repairDurationForRng,
   };
 });
