@@ -34,6 +34,8 @@
     RETURNING: "returning",
     BROKEN: "broken",
     DESTROYED: "destroyed",
+    DOWNLOADING: "downloading",
+    DOWNLOAD: "downloading",
   });
 
   const SENSOR_TYPES = Object.freeze([
@@ -137,6 +139,12 @@
   const RETURN_DAMAGE = 65; // Bot kehrt ab diesem Schaden zurueck
   const RETURN_DEADLINE_SOON = 20; // ... oder wenn nur noch so viel Zeit bleibt
   const SERVICE_TIME = 3; // Sekunden an der Basis vor dem naechsten Start
+  const DOWNLOAD_TIME = 1.5;
+  const DOWNLOAD_DURATION = DOWNLOAD_TIME;
+  const BASE_QUEUE_PROGRESS = 0.9;
+  const GARAGE_CAPACITY = 3;
+  const BASE_RADIUS = 17;
+  const BASE_QUEUE_DISTANCE = BASE_RADIUS + CAR_COLLISION_DISTANCE + 2;
   const REPAIR_MIN_SECONDS = 15;
   const REPAIR_MAX_SECONDS = 30;
   const REPAIR_TIME = REPAIR_MIN_SECONDS;
@@ -491,6 +499,29 @@
     return event;
   }
 
+  function getDownloadingCar(state) {
+    return state.cars.find((car) => car.status === STATUS.DOWNLOADING) || null;
+  }
+
+  function isBaseLocked(state, car) {
+    const active = getDownloadingCar(state);
+    if (active) {
+      return !car || active.id !== car.id;
+    }
+    return Boolean(state.baseLocked) && (!car || state.downloadCarId !== car.id);
+  }
+
+  function syncBaseLock(state) {
+    const active = getDownloadingCar(state);
+    if (active) {
+      state.downloadCarId = active.id;
+      state.baseLocked = true;
+    } else if (state.downloadCarId) {
+      state.downloadCarId = null;
+      state.baseLocked = false;
+    }
+  }
+
   function baseParkingSlot(index) {
     const home = findNode("base");
     const angle = (60 + index * 120) * Math.PI / 180;
@@ -524,8 +555,13 @@
       repairTimer: 0,
       repairDuration: REPAIR_TIME,
       respawnTimer: 0,
+      downloadTimer: 0,
+      downloadDuration: DOWNLOAD_TIME,
+      downloadProgress: 0,
       sampling: false,
       waiting: false,
+      baseWaiting: false,
+      baseWaitingOnEdge: false,
       trafficWaiting: false,
       trafficBlockerId: null,
       trafficWaitingSince: 0,
@@ -556,6 +592,9 @@
       closures: {},
       nextClosureAt: 26,
       lastEncounterKey: null,
+      baseLocked: false,
+      downloadCarId: null,
+      garageCapacity: GARAGE_CAPACITY,
     };
   }
 
@@ -626,7 +665,7 @@
   }
 
   function damageCar(state, car, amount, reason, rng) {
-    if (car.status === STATUS.BROKEN || car.status === STATUS.DESTROYED) {
+    if (car.status === STATUS.BROKEN || car.status === STATUS.DESTROYED || car.status === STATUS.DOWNLOADING) {
       return;
     }
     car.damage = clamp(car.damage + amount, 0, DAMAGE_MAX);
@@ -669,6 +708,8 @@
       });
     }
     car.waiting = false;
+    car.baseWaiting = false;
+    car.baseWaitingOnEdge = false;
     car.trafficWaiting = false;
     car.trafficBlockerId = null;
     car.trafficWaitingSince = 0;
@@ -801,7 +842,8 @@
     const clearance = JUNCTION_CLEARANCE;
     for (const other of state.cars) {
       const operational = isTrafficCar(other);
-      const stationary = other.status === STATUS.BASE || other.status === STATUS.BROKEN || other.status === STATUS.DESTROYED;
+      const stationary = other.status === STATUS.BASE || other.status === STATUS.DOWNLOADING
+        || other.status === STATUS.BROKEN || other.status === STATUS.DESTROYED;
       if (other === car || (!operational && !stationary)) {
         continue;
       }
@@ -899,6 +941,11 @@
       car.trafficBlockerId = null;
       return false;
     }
+    if (next === "base" && (car.status === STATUS.OUT || car.status === STATUS.RETURNING)
+      && isBaseLocked(state, car)) {
+      holdForBase(state, car);
+      return false;
+    }
     const isUTurn = next === car.from;
     car.waiting = false;
     car.trafficWaiting = false;
@@ -920,12 +967,105 @@
     return true;
   }
 
-  function arriveAtNode(state, car, rng) {
-    car.progress = 0;
-    if (car.to === "base" && (car.status === STATUS.OUT || car.status === STATUS.RETURNING)) {
+  function queueProgressForBase(car) {
+    const curve = edgeCurveInfo(car.from, car.to);
+    return Math.min(BASE_QUEUE_PROGRESS, clamp(1 - BASE_QUEUE_DISTANCE / Math.max(1, curve.length), 0, 1));
+  }
+
+  function holdForBase(state, car) {
+    const onEdge = car.to === "base" && car.from !== "base";
+    if (!car.waiting) {
+      car.waitStartedAt = state.time;
+    }
+    car.waiting = true;
+    car.baseWaiting = true;
+    car.baseWaitingOnEdge = onEdge;
+    car.trafficWaiting = false;
+    car.trafficBlockerId = null;
+    car.trafficWaitingSince = 0;
+    car.sampling = false;
+    car.reverseUntil = 0;
+    if (onEdge) {
+      car.progress = Math.min(clamp(num(car.progress, 0), 0, 1), queueProgressForBase(car));
+      const point = carPointOnEdge(car, car.from, car.to, car.progress);
+      car.x = point.x;
+      car.z = point.z;
+      car.heading = point.heading;
+    }
+    if (!car.waitLogged) {
+      car.waitLogged = true;
+      logEvent(state, "wait", `${car.name} wartet vor der gesperrten Zentrale — ein Download läuft.`);
+      emit(state, {
+        kind: "wait",
+        carId: car.id,
+        carName: car.name,
+        node: car.to,
+        traffic: false,
+        reason: "base-locked",
+        baseLocked: true,
+      });
+    }
+  }
+
+  function beginDownload(state, car) {
+    if (isBaseLocked(state, car)) {
+      holdForBase(state, car);
+      return false;
+    }
+    const arrivedFrom = car.from;
+    if (car.cargo <= 0 && car.cargoValue <= 0) {
+      car.arrivedFrom = arrivedFrom;
       dumpCargo(state, car);
+      return true;
+    }
+    car.arrivedFrom = arrivedFrom;
+    car.status = STATUS.DOWNLOADING;
+    car.downloadDuration = DOWNLOAD_TIME;
+    car.downloadTimer = DOWNLOAD_TIME;
+    car.downloadProgress = 0;
+    car.serviceTimer = 0;
+    car.target = "base";
+    car.sampling = false;
+    car.waiting = false;
+    car.baseWaiting = false;
+    car.baseWaitingOnEdge = false;
+    car.trafficWaiting = false;
+    car.trafficBlockerId = null;
+    car.trafficWaitingSince = 0;
+    car.waitStartedAt = 0;
+    car.waitLogged = false;
+    car.reverseUntil = 0;
+    car.from = "base";
+    car.to = "base";
+    car.progress = 0;
+    const slot = baseParkingSlot(car.baseSlot);
+    car.x = slot.x;
+    car.z = slot.z;
+    car.heading = slot.heading;
+    state.downloadCarId = car.id;
+    state.baseLocked = true;
+    logEvent(state, "download", `${car.name} steht in der Garage — Daten-Download läuft, Zentrale gesperrt.`);
+    emit(state, {
+      kind: "downloadStart",
+      carId: car.id,
+      carName: car.name,
+      duration: DOWNLOAD_TIME,
+      secondsLeft: DOWNLOAD_TIME,
+      progress: 0,
+    });
+    return true;
+  }
+
+  function arriveAtNode(state, car, rng) {
+    if (car.to === "base" && (car.status === STATUS.OUT || car.status === STATUS.RETURNING)) {
+      if (isBaseLocked(state, car)) {
+        holdForBase(state, car);
+      } else {
+        beginDownload(state, car);
+      }
       return;
     }
+    car.progress = 0;
     if (!tryStartNextLeg(state, car, rng) && !car.waitLogged) {
       car.waitLogged = true;
       const nodeName = (findNode(car.to) || {}).name || car.to;
@@ -936,12 +1076,14 @@
   }
 
   function dumpCargo(state, car) {
+    const wasDownloading = car.status === STATUS.DOWNLOADING;
     const amount = Math.round(car.cargoValue);
+    const cargo = Math.round(car.cargo);
     if (amount > 0) {
       state.score += amount;
       state.totalDumped += 1;
-      logEvent(state, "dump", `${car.name} liefert ${Math.round(car.cargo)} Daten an Doomsday Radio — +${amount} Punkte.`);
-      emit(state, { kind: "dump", carId: car.id, carName: car.name, amount, cargo: Math.round(car.cargo) });
+      logEvent(state, "dump", `${car.name} hat ${cargo} Daten aus der Garage geladen — +${amount} Punkte.`);
+      emit(state, { kind: "dump", carId: car.id, carName: car.name, amount, cargo });
     } else {
       logEvent(state, "dump", `${car.name} ist leer zurück an Doomsday Radio.`);
     }
@@ -950,20 +1092,41 @@
     car.tripTime = 0;
     car.deadlineHit = false;
     car.damage = Math.max(0, car.damage - 30);
-    // Die Ankunfts-Kante merken: Auch die naechste Abfahrt von der Basis
-    // darf nicht sofort auf demselben Weg zurueckfahren (Kein-U-Turn-Regel).
-    car.arrivedFrom = car.from;
+    if (car.from !== "base") {
+      car.arrivedFrom = car.from;
+    }
     car.status = STATUS.BASE;
+    car.downloadTimer = 0;
+    car.downloadProgress = wasDownloading ? 1 : 0;
     car.serviceTimer = state.cars.some((other) => other !== car
       && (other.status === STATUS.OUT || other.status === STATUS.RETURNING)) ? SERVICE_TIME : 0.5;
     car.target = "base";
     car.sampling = false;
     car.waiting = false;
+    car.baseWaiting = false;
+    car.baseWaitingOnEdge = false;
     car.trafficWaiting = false;
     car.trafficBlockerId = null;
     car.trafficWaitingSince = 0;
     car.waitStartedAt = 0;
+    car.waitLogged = false;
     car.reverseUntil = 0;
+    if (state.downloadCarId === car.id) {
+      state.downloadCarId = null;
+      state.baseLocked = false;
+    }
+    syncBaseLock(state);
+    if (wasDownloading) {
+      logEvent(state, "download", `${car.name} ist fertig — die Zentrale ist wieder frei.`);
+      emit(state, {
+        kind: "downloadComplete",
+        carId: car.id,
+        carName: car.name,
+        amount,
+        cargo,
+        progress: 1,
+      });
+    }
   }
 
   function departCar(state, car, rng) {
@@ -987,6 +1150,10 @@
     }
     car.target = best.id;
     car.status = STATUS.OUT;
+    car.downloadTimer = 0;
+    car.downloadProgress = 0;
+    car.baseWaiting = false;
+    car.baseWaitingOnEdge = false;
     car.tripTime = 0;
     car.deadlineHit = false;
     car.from = "base";
@@ -1127,8 +1294,14 @@
       return;
     }
 
-    if (car.status === STATUS.RETURNING && car.from === "base" && car.progress === 0) {
-      dumpCargo(state, car);
+    if (car.status === STATUS.DOWNLOADING) {
+      car.downloadTimer = Math.max(0, num(car.downloadTimer, 0) - dt);
+      car.downloadProgress = car.downloadDuration > 0
+        ? clamp(1 - car.downloadTimer / car.downloadDuration, 0, 1)
+        : 1;
+      if (car.downloadTimer <= 0) {
+        dumpCargo(state, car);
+      }
       return;
     }
 
@@ -1138,10 +1311,53 @@
       car.x += (slot.x - car.x) * blend;
       car.z += (slot.z - car.z) * blend;
       car.heading = slot.heading;
+      car.baseWaiting = false;
       car.serviceTimer -= dt;
       if (car.serviceTimer <= 0) {
         departCar(state, car, rng);
       }
+      return;
+    }
+
+    if (car.baseWaiting) {
+      if (isBaseLocked(state, car)) {
+        car.tripTime += dt;
+        checkDeadline(state, car);
+        holdForBase(state, car);
+        return;
+      }
+      const resumeOnEdge = car.baseWaitingOnEdge;
+      car.baseWaiting = false;
+      car.baseWaitingOnEdge = false;
+      car.waiting = false;
+      car.waitLogged = false;
+      car.waitStartedAt = 0;
+      if (!resumeOnEdge) {
+        if (tryStartNextLeg(state, car, rng)) {
+          logEvent(state, "resume", `${car.name} kann nach dem Download weiterfahren.`);
+          emit(state, { kind: "resume", carId: car.id, carName: car.name, reason: "base-unlocked" });
+        }
+        return;
+      }
+      logEvent(state, "resume", `${car.name} darf nach dem Download in die Zentrale fahren.`);
+      emit(state, { kind: "resume", carId: car.id, carName: car.name, reason: "base-unlocked" });
+    }
+
+    if ((car.status === STATUS.OUT || car.status === STATUS.RETURNING)
+      && car.from === "base" && car.to === "base" && car.progress === 0) {
+      if (isBaseLocked(state, car)) {
+        holdForBase(state, car);
+      } else {
+        beginDownload(state, car);
+      }
+      return;
+    }
+
+    if ((car.status === STATUS.OUT || car.status === STATUS.RETURNING)
+      && car.to === "base" && isBaseLocked(state, car)) {
+      car.tripTime += dt;
+      checkDeadline(state, car);
+      holdForBase(state, car);
       return;
     }
 
@@ -1276,7 +1492,8 @@
     // Ankunft am Knotenumkehrpunkt.
     if (car.progress >= 1) {
       arriveAtNode(state, car, rng);
-      if (car.status === STATUS.BASE || car.status === STATUS.BROKEN || car.status === STATUS.DESTROYED) {
+      if (car.status === STATUS.BASE || car.status === STATUS.DOWNLOADING
+        || car.status === STATUS.BROKEN || car.status === STATUS.DESTROYED || car.baseWaiting) {
         return;
       }
     }
@@ -1306,6 +1523,7 @@
     if (dt <= 0) {
       return [];
     }
+    syncBaseLock(state);
     state.time += dt;
 
     // Wetter fortschreiben.
@@ -1374,10 +1592,29 @@
 
   function getSnapshot(state) {
     const weather = findWeather(state.weather.type);
+    const activeDownload = getDownloadingCar(state);
+    const baseLocked = Boolean(activeDownload || state.baseLocked);
+    const downloadCarId = activeDownload ? activeDownload.id : (state.downloadCarId || null);
+    const downloadProgress = activeDownload && activeDownload.downloadDuration > 0
+      ? clamp(1 - activeDownload.downloadTimer / activeDownload.downloadDuration, 0, 1)
+      : 0;
     return {
       time: Math.round(state.time * 10) / 10,
       score: state.score,
       totalDumped: state.totalDumped,
+      baseLocked,
+      baseLock: baseLocked,
+      downloadCarId,
+      downloadProgress,
+      downloadSecondsLeft: activeDownload ? Math.max(0, Math.ceil(activeDownload.downloadTimer)) : 0,
+      garageCapacity: GARAGE_CAPACITY,
+      garageOccupied: state.cars.filter((car) => car.status === STATUS.BASE || car.status === STATUS.DOWNLOADING).length,
+      download: activeDownload ? {
+        carId: activeDownload.id,
+        progress: downloadProgress,
+        secondsLeft: Math.max(0, Math.ceil(activeDownload.downloadTimer)),
+        duration: activeDownload.downloadDuration,
+      } : null,
       weather: {
         type: weather.id,
         label: weather.label,
@@ -1446,6 +1683,14 @@
         secondsLeft: Math.max(0, Math.ceil(TRIP_LIMIT - car.tripTime)),
         hopsToBase: hopsToBase(car.to),
         sampling: Boolean(car.sampling),
+        downloading: car.status === STATUS.DOWNLOADING,
+        downloadProgress: car.status === STATUS.DOWNLOADING && car.downloadDuration > 0
+          ? clamp(1 - car.downloadTimer / car.downloadDuration, 0, 1)
+          : 0,
+        downloadSecondsLeft: car.status === STATUS.DOWNLOADING ? Math.max(0, Math.ceil(car.downloadTimer)) : 0,
+        downloadDuration: car.status === STATUS.DOWNLOADING ? car.downloadDuration : 0,
+        baseLocked: isBaseLocked(state, car),
+        baseWaiting: Boolean(car.baseWaiting),
         waiting: Boolean((car.status === STATUS.OUT || car.status === STATUS.RETURNING) && (car.waiting || car.trafficWaiting)),
         trafficWaiting: Boolean((car.status === STATUS.OUT || car.status === STATUS.RETURNING) && car.trafficWaiting),
         trafficBlockerId: car.trafficBlockerId || null,
@@ -1493,6 +1738,12 @@
     DAMAGE_MAX,
     RETURN_DAMAGE,
     SERVICE_TIME,
+    DOWNLOAD_TIME,
+    DOWNLOAD_DURATION,
+    BASE_QUEUE_PROGRESS,
+    BASE_QUEUE_DISTANCE,
+    GARAGE_CAPACITY,
+    BASE_RADIUS,
     REPAIR_TIME,
     REPAIR_MIN_SECONDS,
     REPAIR_MAX_SECONDS,
@@ -1536,6 +1787,12 @@
     sensorFactor,
     createState,
     createCar,
+    baseParkingSlot,
+    queueProgressForBase,
+    getDownloadingCar,
+    isBaseLocked,
+    beginDownload,
+    dumpCargo,
     update,
     recallCar,
     applyBoost,

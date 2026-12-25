@@ -634,16 +634,23 @@
     let radarSweep = null;
     let baseDish = null;
     let beaconMaterial = null;
+    let baseLockRing = null;
+    let baseLockMaterial = null;
+    let baseStatusMarker = null;
+    let baseStatusContext = null;
+    let baseStatusTexture = null;
+    let baseStatusKey = "";
+    const garageDoors = [];
 
     function buildBase() {
       baseGroundY = terrainY(0, 0);
       baseGroup.position.y = baseGroundY;
       const padMaterial = track(new THREE.MeshBasicMaterial({ color: 0xc5f277, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false }));
-      const pad = new THREE.Mesh(track(drapeGeometry(new THREE.RingGeometry(9.5, 11, 48), 0, 0, 0.06, 1, baseGroundY)), padMaterial);
+      const pad = new THREE.Mesh(track(drapeGeometry(new THREE.RingGeometry(15.5, 17.5, 64), 0, 0, 0.06, 1, baseGroundY)), padMaterial);
       pad.rotation.x = -Math.PI / 2;
       baseGroup.add(pad);
       const innerMaterial = track(new THREE.MeshBasicMaterial({ color: 0x1a2a1e, transparent: true, opacity: 0.65, depthWrite: false }));
-      const inner = new THREE.Mesh(track(terrainDiscGeometry(0, 0, 9.5, 0.05, baseGroundY)), innerMaterial);
+      const inner = new THREE.Mesh(track(terrainDiscGeometry(0, 0, 15.5, 0.05, baseGroundY)), innerMaterial);
       baseGroup.add(inner);
 
       const hull = track(new THREE.MeshLambertMaterial({ color: 0x35433d }));
@@ -651,10 +658,66 @@
       const steel = track(new THREE.MeshLambertMaterial({ color: 0x68766f }));
       const rust = track(new THREE.MeshLambertMaterial({ color: 0x71452b }));
       const hazard = track(new THREE.MeshLambertMaterial({ color: 0xd6a72c, emissive: 0x2b1d05 }));
-      const foundation = new THREE.Mesh(track(new THREE.CylinderGeometry(4.4, 4.8, 1.1, 8)), darkMetal);
+      const garageWall = track(new THREE.MeshLambertMaterial({ color: 0x29382f }));
+      const garageRoof = track(new THREE.MeshLambertMaterial({ color: 0x3e5042 }));
+      const garageTrim = track(new THREE.MeshLambertMaterial({ color: 0x8a9b72, emissive: 0x18220f }));
+      for (let index = 0; index < 3; index += 1) {
+        const angle = (60 + index * 120) * Math.PI / 180;
+        const x = Math.cos(angle) * 12;
+        const z = Math.sin(angle) * 12;
+        const garage = new THREE.Group();
+        garage.position.set(x, terrainY(x, z) - baseGroundY, z);
+        garage.rotation.y = -angle;
+        const floor = new THREE.Mesh(track(new THREE.BoxGeometry(7.4, 0.25, 6.4)), darkMetal);
+        floor.position.y = 0.14;
+        garage.add(floor);
+        const back = new THREE.Mesh(track(new THREE.BoxGeometry(0.35, 4.8, 6.4)), garageWall);
+        back.position.set(3.5, 2.4, 0);
+        garage.add(back);
+        for (const side of [-1, 1]) {
+          const wall = new THREE.Mesh(track(new THREE.BoxGeometry(7, 4.8, 0.3)), garageWall);
+          wall.position.set(0, 2.4, side * 3.05);
+          garage.add(wall);
+          const post = new THREE.Mesh(track(new THREE.BoxGeometry(0.28, 4.9, 0.28)), garageTrim);
+          post.position.set(-3.45, 2.45, side * 2.85);
+          garage.add(post);
+        }
+        const roof = new THREE.Mesh(track(new THREE.BoxGeometry(7.5, 0.3, 6.6)), garageRoof);
+        roof.position.y = 4.85;
+        garage.add(roof);
+        const header = new THREE.Mesh(track(new THREE.BoxGeometry(0.3, 0.35, 6.1)), garageTrim);
+        header.position.set(-3.45, 4.55, 0);
+        garage.add(header);
+        const doorMaterial = track(new THREE.MeshBasicMaterial({
+          color: 0xc5f277, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false,
+        }));
+        const door = new THREE.Mesh(track(new THREE.BoxGeometry(0.12, 3.9, 5.35)), doorMaterial);
+        door.position.set(-3.42, 2.15, 0);
+        garage.add(door);
+        garageDoors.push({ carId: `car-${index + 1}`, material: doorMaterial, mesh: door });
+        baseGroup.add(garage);
+      }
+      baseLockMaterial = track(new THREE.MeshBasicMaterial({ color: 0xc5f277, transparent: true, opacity: 0.5 }));
+      baseLockRing = new THREE.Mesh(track(new THREE.TorusGeometry(16.8, 0.18, 8, 64)), baseLockMaterial);
+      baseLockRing.rotation.x = Math.PI / 2;
+      baseLockRing.position.y = 0.55;
+      baseGroup.add(baseLockRing);
+      const statusCanvas = document.createElement("canvas");
+      statusCanvas.width = 512;
+      statusCanvas.height = 128;
+      baseStatusContext = statusCanvas.getContext("2d");
+      baseStatusTexture = track(new THREE.CanvasTexture(statusCanvas));
+      baseStatusMarker = new THREE.Sprite(track(new THREE.SpriteMaterial({
+        map: baseStatusTexture, transparent: true, depthTest: false, depthWrite: false,
+      })));
+      baseStatusMarker.scale.set(12, 3, 1);
+      baseStatusMarker.position.set(0, 32, 0);
+      baseStatusMarker.renderOrder = 11;
+      baseGroup.add(baseStatusMarker);
+      const foundation = new THREE.Mesh(track(new THREE.CylinderGeometry(6.2, 6.8, 1.1, 8)), darkMetal);
       foundation.position.y = 0.55;
       baseGroup.add(foundation);
-      const segments = [[5, 2.5, 5], [3.8, 7.5, 5], [2.6, 12.5, 5], [1.6, 17, 4]];
+      const segments = [[7, 2.5, 5], [5.4, 7.5, 5], [3.8, 12.5, 5], [2.4, 17, 4]];
       for (const [size, y, height] of segments) {
         const block = new THREE.Mesh(track(new THREE.BoxGeometry(size, height, size)), hull);
         block.position.y = y;
@@ -666,7 +729,7 @@
       for (let index = 0; index < 16; index += 1) {
         const angle = (index / 16) * FULL_TURN;
         const stripe = new THREE.Mesh(track(new THREE.BoxGeometry(0.95, 0.34, 0.16)), index % 2 === 0 ? hazard : darkMetal);
-        stripe.position.set(Math.cos(angle) * 4.42, 0.72, Math.sin(angle) * 4.42);
+        stripe.position.set(Math.cos(angle) * 6.42, 0.72, Math.sin(angle) * 6.42);
         stripe.rotation.y = -angle;
         baseGroup.add(stripe);
       }
@@ -689,7 +752,7 @@
           addBeamBetween([side * 2.75, y, 2.75], [side * 2.75, y + 4, -2.75], 0.055, rust);
         }
       }
-      for (const [size, y] of [[5.9, 5.08], [4.7, 10.08], [3.5, 15.08], [2.5, 19.08]]) {
+      for (const [size, y] of [[7.9, 5.08], [6.3, 10.08], [4.7, 15.08], [3.3, 19.08]]) {
         const platform = new THREE.Mesh(track(new THREE.BoxGeometry(size, 0.2, size)), darkMetal);
         platform.position.y = y;
         baseGroup.add(platform);
@@ -776,8 +839,8 @@
       }));
       for (const side of [0, 1, 2, 3]) {
         const angle = side * Math.PI / 2;
-        const plate = new THREE.Mesh(track(new THREE.PlaneGeometry(4.75, 2.65)), graffitiMaterial);
-        plate.position.set(Math.sin(angle) * 2.53, 2.75, Math.cos(angle) * 2.53);
+        const plate = new THREE.Mesh(track(new THREE.PlaneGeometry(6.4, 3.1)), graffitiMaterial);
+        plate.position.set(Math.sin(angle) * 3.53, 2.75, Math.cos(angle) * 3.53);
         plate.rotation.y = angle;
         baseGroup.add(plate);
       }
@@ -1089,10 +1152,22 @@
       repairMarker.scale.set(6, 3, 1);
       repairMarker.renderOrder = 10;
       repairMarker.visible = false;
+      const downloadCanvas = document.createElement("canvas");
+      downloadCanvas.width = 512;
+      downloadCanvas.height = 160;
+      const downloadContext = downloadCanvas.getContext("2d");
+      const downloadTexture = track(new THREE.CanvasTexture(downloadCanvas));
+      const downloadMarker = new THREE.Sprite(track(new THREE.SpriteMaterial({
+        map: downloadTexture, transparent: true, depthTest: false, depthWrite: false,
+      })));
+      downloadMarker.scale.set(7.5, 2.35, 1);
+      downloadMarker.renderOrder = 12;
+      downloadMarker.visible = false;
       const visual = {
         group, bodyGroup, sensorMaterial, smoke, dataParticles, wreck, fire, fireMaterial,
         drone: droneGroup, droneLightMaterial, beamMaterial, tailMaterial,
         repairMarker, repairContext, repairTexture, repairSeconds: null,
+        downloadMarker, downloadContext, downloadTexture, downloadProgress: null, downloadSeconds: null,
         wheels, wheelSpin: 0, lastX: undefined, lastZ: undefined, renderX: undefined, renderZ: undefined,
         smokeClock: 0, dataClock: 0, lastStatus: car.status, pitch: 0, roll: 0,
       };
@@ -1101,6 +1176,7 @@
       if (!options || !options.detached) {
         scene.add(droneGroup);
         scene.add(repairMarker);
+        scene.add(downloadMarker);
         scene.add(group);
         carVisuals.set(car.id, visual);
       }
@@ -1720,6 +1796,87 @@
       }
     }
 
+    function updateDownloadMarker(visual, car, groundY) {
+      const marker = visual.downloadMarker;
+      const downloading = car.status === "downloading" || car.downloading === true;
+      marker.visible = downloading;
+      if (!downloading) {
+        visual.downloadProgress = null;
+        visual.downloadSeconds = null;
+        return;
+      }
+      marker.position.set(visual.renderX, groundY + 7.2, visual.renderZ);
+      const progress = Math.max(0, Math.min(1, Number(car.downloadProgress) || 0));
+      const seconds = Math.max(0, Math.ceil(Number(car.downloadSecondsLeft) || 0));
+      if (visual.downloadProgress === progress && visual.downloadSeconds === seconds) {
+        return;
+      }
+      visual.downloadProgress = progress;
+      visual.downloadSeconds = seconds;
+      const ctx = visual.downloadContext;
+      ctx.clearRect(0, 0, 512, 160);
+      ctx.fillStyle = "rgba(8, 18, 14, 0.95)";
+      ctx.fillRect(4, 4, 504, 152);
+      ctx.strokeStyle = "#c5f277";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(4, 4, 504, 152);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#c5f277";
+      ctx.font = "bold 28px monospace";
+      ctx.fillText("DATEN-DOWNLOAD", 24, 43);
+      ctx.textAlign = "right";
+      ctx.fillText(`${Math.round(progress * 100)} %`, 488, 43);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.fillRect(24, 70, 464, 30);
+      ctx.fillStyle = "#c5f277";
+      ctx.fillRect(24, 70, 464 * progress, 30);
+      ctx.strokeStyle = "#e8ffc0";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(24, 70, 464, 30);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#e8dcc8";
+      ctx.font = "bold 22px monospace";
+      ctx.fillText(`NOCH ${seconds}s · ZENTRALE GESPERRT`, 256, 133);
+      visual.downloadTexture.needsUpdate = true;
+    }
+
+    function updateBaseLock(snapshot) {
+      const locked = Boolean(snapshot.baseLocked || snapshot.baseLock || snapshot.download);
+      const activeId = snapshot.downloadCarId || (snapshot.download && snapshot.download.carId) || null;
+      for (const door of garageDoors) {
+        const active = locked && door.carId === activeId;
+        door.material.color.setHex(locked && !active ? 0xff4433 : 0xc5f277);
+        door.material.opacity = locked ? (active ? 0.2 : 0.58) : 0.12;
+      }
+      if (baseLockMaterial) {
+        baseLockMaterial.color.setHex(locked ? 0xff4433 : 0xc5f277);
+        baseLockMaterial.opacity = locked ? 0.9 : 0.45;
+      }
+      if (!baseStatusMarker || !baseStatusContext) {
+        return;
+      }
+      const seconds = Math.max(0, Math.ceil(snapshot.downloadSecondsLeft || (snapshot.download && snapshot.download.secondsLeft) || 0));
+      const key = `${locked}|${activeId || ""}|${seconds}`;
+      if (key === baseStatusKey) {
+        return;
+      }
+      baseStatusKey = key;
+      const ctx = baseStatusContext;
+      ctx.clearRect(0, 0, 512, 128);
+      ctx.fillStyle = locked ? "rgba(65, 12, 12, 0.94)" : "rgba(10, 25, 16, 0.94)";
+      ctx.fillRect(4, 4, 504, 120);
+      ctx.strokeStyle = locked ? "#ff5533" : "#c5f277";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(4, 4, 504, 120);
+      ctx.textAlign = "center";
+      ctx.fillStyle = locked ? "#ff8b70" : "#c5f277";
+      ctx.font = "bold 38px monospace";
+      ctx.fillText(locked ? "ZENTRALE GESPERRT" : "GARAGE BEREIT", 256, 55);
+      ctx.font = "bold 22px monospace";
+      ctx.fillText(locked ? `DOWNLOAD · ${seconds}s` : "3 STELLPLÄTZE · 1 DOWNLOAD", 256, 94);
+      baseStatusTexture.needsUpdate = true;
+    }
+
     function updateRepairMarker(visual, car, groundY) {
       const marker = visual.repairMarker;
       marker.visible = car.status === "broken";
@@ -1772,6 +1929,7 @@
       const groundY = terrainY(visual.renderX, visual.renderZ);
       visual.group.position.set(visual.renderX, groundY, visual.renderZ);
       updateRepairMarker(visual, car, groundY);
+      updateDownloadMarker(visual, car, groundY);
       if (destroyed) {
         visual.drone.visible = false;
         visual.fireMaterial.opacity = 0.5 + 0.4 * Math.sin(elapsed * 12 + car.x);
@@ -2112,6 +2270,7 @@
         return;
       }
       ensureBuilt(snapshot);
+      updateBaseLock(snapshot);
 
       // Kamera: langsame 360-Grad-Umrundung der Mitte (eine Runde in ca. 2,6 min),
       // so wird die ganze Karte nach und nach gut sichtbar.
@@ -2213,6 +2372,9 @@
         enabled: true,
         cars: carVisuals.size,
         repairMarkers: [...carVisuals.values()].filter((visual) => visual.repairMarker.visible).length,
+        downloadMarkers: [...carVisuals.values()].filter((visual) => visual.downloadMarker.visible).length,
+        garageDoors: garageDoors.length,
+        baseLocked: Boolean(baseLockMaterial && baseLockMaterial.color.getHex() === 0xff4433),
         satellites: satellites.length,
         weather: weather.current,
         camera: { x: Math.round(camera.position.x), y: Math.round(camera.position.y), z: Math.round(camera.position.z) },

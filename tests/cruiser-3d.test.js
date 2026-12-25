@@ -141,6 +141,22 @@ test("Wasteland-Details: strassenfreie Streuung, Graffiti und schwarzer Auspuff"
   assert.match(source, /terrainDiscGeometry\(node\.x, node\.z, 4\.75/);
 });
 
+test("Große Garage und Download-Balken über dem Auto sind verdrahtet", () => {
+  const fs = require("node:fs");
+  const source = fs.readFileSync(require.resolve("../cruiser-3d.js"), "utf8");
+  assert.match(source, /RingGeometry\(15\.5, 17\.5/);
+  assert.match(source, /garageDoors/);
+  assert.match(source, /ZENTRALE GESPERRT/);
+  assert.match(source, /downloadMarker/);
+  assert.match(source, /updateDownloadMarker\(visual, car, groundY\)/);
+  assert.match(source, /car\.downloadProgress/);
+  assert.match(source, /downloadTexture\.needsUpdate = true/);
+  assert.match(source, /downloadMarkers:/);
+  const view = fs.readFileSync(require.resolve("../cruiser-view.js"), "utf8");
+  assert.match(view, /downloading: "Daten-Download"/);
+  assert.match(view, /car\.downloadProgress/);
+});
+
 test("Kaputte Autos zeigen Reparatur-Symbol und Sekunden-Countdown über dem Fahrzeug", () => {
   const fs = require("node:fs");
   const source = fs.readFileSync(require.resolve("../cruiser-3d.js"), "utf8");

@@ -22,6 +22,7 @@
     base: "An der Basis",
     out: "Sammelt Daten",
     returning: "Kehrt zurück",
+    downloading: "Daten-Download",
     broken: "Kaputt — Reparatur",
     destroyed: "Zerstört — Neuaufbau",
   });
@@ -153,9 +154,11 @@
       refs.card.dataset.status = car.status;
       refs.status.textContent = STATUS_LABELS[car.status] || car.status;
       const sensorText = car.sensorLabels.length > 0 ? car.sensorLabels.join(" + ") : "keine Sensoren";
-      refs.meta.textContent = car.status === "base"
-        ? `Doomsday Radio · bereit in ${car.serviceTimer}s · ${sensorText}`
-        : `${car.nodeName} → ${car.targetName} · ${sensorText}`;
+      refs.meta.textContent = car.status === "downloading"
+        ? `Garage · Zentrale gesperrt · ${car.downloadSecondsLeft}s · ${sensorText}`
+        : car.status === "base"
+          ? `Doomsday Radio · bereit in ${car.serviceTimer}s · ${sensorText}`
+          : `${car.nodeName} → ${car.targetName}${car.baseWaiting ? " · Zentrale gesperrt" : ""} · ${sensorText}`;
 
       const cargoPct = Math.round((car.cargo / car.cargoCap) * 100);
       refs.bars.cargo.fill.style.setProperty("width", `${cargoPct}%`);
@@ -169,10 +172,14 @@
         : "—";
       refs.card.dataset.deadlineLow = car.secondsLeft <= 20 && (car.status === "out" || car.status === "returning") ? "true" : "false";
 
-      const showProgress = car.status === "broken" || car.status === "destroyed";
+      const showProgress = car.status === "broken" || car.status === "destroyed" || car.status === "downloading";
       refs.progress.hidden = !showProgress;
       if (showProgress) {
-        if (car.status === "broken") {
+        if (car.status === "downloading") {
+          const downloadPct = Math.round(car.downloadProgress * 100);
+          refs.progressLabel.value = `⬇ Daten-Download: ${car.downloadSecondsLeft}s · ${downloadPct} %`;
+          refs.progressBar.style.setProperty("width", `${downloadPct}%`);
+        } else if (car.status === "broken") {
           refs.progressLabel.value = `🔧 Reparatur: ${car.repairSecondsLeft}s · ${Math.round(car.repairProgress * 100)} %`;
           refs.progressBar.style.setProperty("width", `${Math.round(car.repairProgress * 100)}%`);
         } else {
@@ -258,7 +265,8 @@
       set("ev-broken", "· davon Pannen", String(count("broken")), "Kaputte Autos");
       set("ev-laser", "· davon Laser", String(count("laserWarning") + count("laserFired")), "Laserwarnungen und Einschlaege");
       set("fleet-out", "Unterwegs", String(cars.filter((car) => car.status === "out" || car.status === "returning").length), "Autos ausserhalb der Basis");
-      set("fleet-base", "An der Basis", String(cars.filter((car) => car.status === "base").length), "Bereite Autos");
+      set("fleet-base", "An der Basis", String(cars.filter((car) => car.status === "base" || car.status === "downloading").length), "Autos in der Garage");
+      set("fleet-download", "Download", String(cars.filter((car) => car.status === "downloading").length), "Aktive Daten-Downloads");
       set("fleet-broken", "Kaputt/Zerstoert", String(cars.filter((car) => car.status === "broken" || car.status === "destroyed").length), "Autos in Reparatur oder Neuaufbau");
       const avgDamage = cars.length > 0 ? sum((car) => car.damage) / cars.length : 0;
       set("avg-damage", "Ø Schaden", `${Math.round(avgDamage)} %`, "Mittlerer Schaden der Flotte");
@@ -322,7 +330,7 @@
         elements.score.value = `${snapshot.score} Punkte`;
       }
       if (elements.dumps) {
-        elements.dumps.value = `${snapshot.totalDumped} Lieferungen`;
+        elements.dumps.value = `${snapshot.totalDumped} Lieferungen${snapshot.baseLocked ? " · ZENTRALE GESPERRT" : ""}`;
       }
       if (elements.carStatus) {
         for (const car of snapshot.cars) {
