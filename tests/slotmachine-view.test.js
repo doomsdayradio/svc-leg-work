@@ -86,6 +86,23 @@ test("Ergebnis-Spalte: Runde, wirksame Anzahl und Symbol-Erklaerung pro Walze", 
   assert.match(texts[2], /Strahlung: 4 halbiert = 2/);
 });
 
+test("Nieten-Runden (0 Spiele) sind als uebersprungen markiert", () => {
+  const document = createDocument();
+  const view = SlotMachineView.createSlotView({ document });
+
+  const state = SlotMachine.createState();
+  // Walze 1 = 4 ohne Symbol, Walze 2 = 4 + Bombe (0), Walze 3 = 4 + Strahlung (2)
+  SlotMachine.spin(state, 1000, sequenceRandom([0.5, 0.5, 0.5, 0.70, 0.5, 0.80]));
+  const snapshot = SlotMachine.getSnapshot(state, 1000);
+  view.render(snapshot, [], { owned: false, active: false, balance: 1000, actions: [] });
+
+  const boxes = document.elements.get("#slot-reels").children;
+  assert.equal(boxes[0].dataset.skipped, "false");
+  assert.equal(boxes[1].dataset.skipped, "true", "Bomben-Runde ist eine Niete");
+  assert.match(deepText(boxes[1]), /Runde entfällt/);
+  assert.equal(boxes[2].dataset.skipped, "false");
+});
+
 test("Ohne Dreh zeigt die Ergebnis-Spalte Fragezeichen mit Runden-Label", () => {
   const document = createDocument();
   const view = SlotMachineView.createSlotView({ document });

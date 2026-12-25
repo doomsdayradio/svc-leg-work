@@ -3444,6 +3444,67 @@ test("Doomsday-Dreh: blockierte Ziehversuche melden den Grund sichtbar", () => {
   assert.match(harness.slotMessage, /Kutte/, "Slot-Meldung nennt den Grund");
 });
 
+test("Doomsday-Dreh: Nieten-Runden (0 Spiele) werden uebersprungen", () => {
+  const harness = createHarness(1000, false);
+  const slotState = harness.window.__primeDebug.slotState;
+  // Skripteter Zufall: zuerst die gewueschten Wurf-Werte, danach 0.5
+  // (Zahl 4 ohne Symbol), damit Zusatzaufrufe das Skript nicht verschieben.
+  const scripted = (values) => {
+    let index = 0;
+    return () => (index < values.length ? values[index++] : 0.5);
+  };
+
+  // Dreh mit Bombe auf Walze 1: Runde 1 ist eine Niete und faellt aus.
+  harness.setRandom(scripted([0.5, 0.70, 0.5, 0.5, 0.5, 0.5]));
+  harness.slot.spin();
+  harness.resetRandom();
+  assert.equal(slotState.phase, "active");
+  assert.equal(slotState.roundIndex, 1, "startet direkt in Runde 2");
+  assert.match(harness.elements.get("#betting-message").textContent, /übersprungen/);
+
+  // Alle drei Runden Nieten: Dreh sofort abgelaufen, Meldung sagt Bescheid.
+  harness.setRandom(scripted([0.5, 0.70, 0.5, 0.70, 0.5, 0.70]));
+  harness.slot.spin();
+  harness.resetRandom();
+  assert.equal(slotState.phase, "expired", "keine spielbare Runde — sofort vorbei");
+  assert.match(harness.slotMessage, /Nieten/);
+  assert.match(harness.elements.get("#betting-message").textContent, /sofort abgelaufen/);
+
+  // Nach dem Nieten-Dreh ist sofort wieder ein neuer Dreh moeglich.
+  harness.setRandom(() => 0.5);
+  harness.slot.spin();
+  harness.resetRandom();
+  assert.equal(slotState.phase, "active");
+  assert.equal(slotState.roundIndex, 0);
+});
+
+test("Doomsday-Dreh: Rundenwechsel ueberspringt Nieten-Runden ohne Wartezeit", () => {
+  const harness = createHarness(1000, false);
+  const slotState = harness.window.__primeDebug.slotState;
+  const SlotMachine = harness.window.SlotMachine;
+  const scripted = (values) => {
+    let index = 0;
+    return () => (index < values.length ? values[index++] : 0.5);
+  };
+
+  // Walzen: 4, Bombe (0), 5 — Runde 2 ist eine Niete.
+  harness.setRandom(scripted([0.5, 0.5, 0.5, 0.70, 0.7, 0.5]));
+  harness.slot.spin();
+  harness.resetRandom();
+  assert.equal(slotState.roundIndex, 0);
+
+  // Nach 60 s geht es direkt in Runde 3, statt 60 s auf die Niete zu warten.
+  harness.setTimestamp(1000 + SlotMachine.ROUND_SECONDS);
+  harness.tick();
+  assert.equal(slotState.phase, "active");
+  assert.equal(slotState.roundIndex, 2, "Nieten-Runde 2 uebersprungen");
+  const message = harness.elements.get("#betting-message").textContent;
+  assert.match(message, /Runde 3 von 3/);
+  assert.match(message, /Nieten-Runde übersprungen/);
+  const logText = harness.window.__primeDebug.botActionLog.map((entry) => entry.text).join("\n");
+  assert.match(logText, /Niete \(0 Spiele\) — übersprungen/);
+});
+
 test("SLOT BOT: Auto-Dreh löset den Gratis-Dreh aus dem Sieben-Zyklus ein", () => {
   const harness = createHarness(1000, false);
   const store = harness.window.__primeDebug.bettingStore;
@@ -3465,8 +3526,12 @@ test("SLOT BOT: Auto-Dreh löset den Gratis-Dreh aus dem Sieben-Zyklus ein", () 
   assert.equal(cycleStore.getState().bonusSpins, 1, "Gratis-Dreh gutgeschrieben");
 
   // Dreh ablaufen lassen: der Bot muss den Gratis-Dreh statt 50 Scribs nutzen.
+  // Zufall gepinnt, damit der Auto-Dreh deterministisch spielbare Walzen zieht
+  // (bei drei Nieten waere der neue Dreh sonst sofort wieder abgelaufen).
+  harness.setRandom(() => 0.5);
   harness.setTimestamp(1000 + SlotMachine.ROUNDS_PER_SPIN * SlotMachine.ROUND_SECONDS + 1);
   harness.tick();
+  harness.resetRandom();
   assert.equal(slotState.phase, "active", "Bot hat nach Ablauf neu gedreht");
   assert.equal(slotState.spins, 2);
   assert.equal(store.getState().balance, 950, "Gratis-Dreh kostete keine Scribs");

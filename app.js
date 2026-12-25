@@ -2053,9 +2053,12 @@
     if (slot3D && slot3D.enabled) {
       slot3D.spin(result.reels, result.jackpot);
     }
+    const counts = result.reels.map((reel) => window.SlotMachine.effectiveCount(reel)).join(" · ");
     slotView.setMessage(result.jackpot
       ? `JACKPOT! Der Totenkopf setzt alle drei Runden auf 7 Spiele.${freeSpin ? " Gratis-Dreh aus dem Sieben-Zyklus eingelöst." : ""}`
-      : (freeSpin ? "Gratis-Dreh aus dem Sieben-Zyklus eingelöst." : ""));
+      : result.expired
+        ? "Alle drei Runden sind Nieten (0 Spiele) — der Dreh ist sofort abgelaufen, zieh neu!"
+        : (freeSpin ? "Gratis-Dreh aus dem Sieben-Zyklus eingelöst." : ""));
     if (state.bot.owned) {
       bettingStore.setBotActive(true);
     }
@@ -2065,7 +2068,9 @@
     renderBetting(now, true);
     showBettingMessage(result.jackpot
       ? `Doomsday-Dreh: JACKPOT! Alle ${window.SlotMachine.MAX_GAMES} Spiele in allen drei Runden frei.`
-      : `${respin ? "Neu gezogen" : "Doomsday-Dreh"}: ${result.reels.map((reel) => window.SlotMachine.effectiveCount(reel)).join(" · ")} Spiele in den nächsten drei Runden — wähle deine Spiele unter „Spiele wählen".`);
+      : result.expired
+        ? `${respin ? "Neu gezogen" : "Doomsday-Dreh"}: ${counts} — alle drei Runden Nieten (0 Spiele), sofort abgelaufen. Zieh neu!`
+        : `${respin ? "Neu gezogen" : "Doomsday-Dreh"}: ${counts} Spiele in den nächsten drei Runden — wähle deine Spiele unter „Spiele wählen".${result.skipped > 0 ? " Nieten-Runden (0 Spiele) werden übersprungen." : ""}`);
   }
 
   function handleSlotPick(gameId) {
@@ -2220,6 +2225,9 @@
           .map((reel) => `${reel.number}${window.SlotMachine.SYMBOL_GLYPHS[reel.symbol] || ""}`)
           .join(" · ");
         logBotAction(`Dreh: ${reelText}${botSpin.jackpot ? " — JACKPOT!" : ""}`, botSpin.jackpot ? "jackpot" : "spin");
+        if (botSpin.expired) {
+          logBotAction("Alle drei Runden sind Nieten (0 Spiele) — Dreh sofort abgelaufen, dreht neu.", "skip");
+        }
         syncSlotCables();
         renderSlot();
         syncPatchBar();
@@ -2247,9 +2255,15 @@
     if (result.advanced) {
       syncSlotCables();
       syncPatchBar();
+      if (result.skipped > 0) {
+        logBotAction(result.expired
+          ? "Nieten-Runden (0 Spiele) übersprungen — Doomsday-Dreh abgelaufen."
+          : `Runde ${result.roundIndex} ist eine Niete (0 Spiele) — übersprungen, weiter mit Runde ${result.roundIndex + 1}.`,
+          "skip");
+      }
       showBettingMessage(result.expired
         ? "Doomsday-Dreh abgelaufen — drehe neu, um weiterzuspielen."
-        : `Slot-Runde ${result.roundIndex + 1} von ${window.SlotMachine.ROUNDS_PER_SPIN} — wähle deine Spiele.`);
+        : `Slot-Runde ${result.roundIndex + 1} von ${window.SlotMachine.ROUNDS_PER_SPIN} — wähle deine Spiele.${result.skipped > 0 ? " (Nieten-Runde übersprungen)" : ""}`);
     }
     if (slotState.slotBot) {
       slotBotLoop(now);
