@@ -1089,10 +1089,22 @@
       repairMarker.scale.set(6, 3, 1);
       repairMarker.renderOrder = 10;
       repairMarker.visible = false;
+      const loadingCanvas = document.createElement("canvas");
+      loadingCanvas.width = 256;
+      loadingCanvas.height = 128;
+      const loadingContext = loadingCanvas.getContext("2d");
+      const loadingTexture = track(new THREE.CanvasTexture(loadingCanvas));
+      const loadingMarker = new THREE.Sprite(track(new THREE.SpriteMaterial({
+        map: loadingTexture, transparent: true, depthTest: false, depthWrite: false,
+      })));
+      loadingMarker.scale.set(6, 3, 1);
+      loadingMarker.renderOrder = 11;
+      loadingMarker.visible = false;
       const visual = {
         group, bodyGroup, sensorMaterial, smoke, dataParticles, wreck, fire, fireMaterial,
         drone: droneGroup, droneLightMaterial, beamMaterial, tailMaterial,
         repairMarker, repairContext, repairTexture, repairSeconds: null,
+        loadingMarker, loadingContext, loadingTexture, loadingSignature: null,
         wheels, wheelSpin: 0, lastX: undefined, lastZ: undefined, renderX: undefined, renderZ: undefined,
         smokeClock: 0, dataClock: 0, lastStatus: car.status, pitch: 0, roll: 0,
       };
@@ -1101,6 +1113,7 @@
       if (!options || !options.detached) {
         scene.add(droneGroup);
         scene.add(repairMarker);
+        scene.add(loadingMarker);
         scene.add(group);
         carVisuals.set(car.id, visual);
       }
@@ -1751,6 +1764,50 @@
       visual.repairTexture.needsUpdate = true;
     }
 
+    function updateLoadingMarker(visual, car, groundY) {
+      const marker = visual.loadingMarker;
+      marker.visible = Boolean(car.sampling);
+      if (!marker.visible) {
+        visual.loadingSignature = null;
+        return;
+      }
+      marker.position.set(visual.renderX, groundY + 6.5, visual.renderZ);
+      const progress = Math.min(1, Math.max(0, car.sampleProgress || 0));
+      const percent = Math.round(progress * 100);
+      const signature = `${percent}:${Math.round(car.cargo || 0)}`;
+      if (visual.loadingSignature === signature) {
+        return;
+      }
+      visual.loadingSignature = signature;
+      const ctx = visual.loadingContext;
+      ctx.clearRect(0, 0, 256, 128);
+      ctx.fillStyle = "rgba(10, 15, 12, 0.94)";
+      ctx.fillRect(4, 4, 248, 120);
+      ctx.strokeStyle = "#c5f277";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(4, 4, 248, 120);
+      ctx.strokeStyle = "rgba(197, 242, 119, 0.2)";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(43, 57, 25, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "#c5f277";
+      ctx.beginPath();
+      ctx.arc(43, 57, 25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+      ctx.stroke();
+      ctx.fillStyle = "#e8dcc8";
+      ctx.textAlign = "left";
+      ctx.font = "bold 36px monospace";
+      ctx.fillText(`${percent}%`, 82, 62);
+      ctx.fillStyle = "#c5f277";
+      ctx.font = "bold 17px sans-serif";
+      ctx.fillText("DATEN-LOAD", 82, 90);
+      ctx.fillStyle = "#e8dcc8";
+      ctx.font = "16px monospace";
+      ctx.fillText(`${Math.round(car.cargo || 0)}/${car.cargoCap || 100}`, 18, 110);
+      visual.loadingTexture.needsUpdate = true;
+    }
+
     function updateCarVisual(car, dt) {
       const visual = carVisuals.get(car.id);
       if (!visual) {
@@ -1772,6 +1829,7 @@
       const groundY = terrainY(visual.renderX, visual.renderZ);
       visual.group.position.set(visual.renderX, groundY, visual.renderZ);
       updateRepairMarker(visual, car, groundY);
+      updateLoadingMarker(visual, car, groundY);
       if (destroyed) {
         visual.drone.visible = false;
         visual.fireMaterial.opacity = 0.5 + 0.4 * Math.sin(elapsed * 12 + car.x);
@@ -2213,6 +2271,7 @@
         enabled: true,
         cars: carVisuals.size,
         repairMarkers: [...carVisuals.values()].filter((visual) => visual.repairMarker.visible).length,
+        loadingMarkers: [...carVisuals.values()].filter((visual) => visual.loadingMarker.visible).length,
         satellites: satellites.length,
         weather: weather.current,
         camera: { x: Math.round(camera.position.x), y: Math.round(camera.position.y), z: Math.round(camera.position.z) },
