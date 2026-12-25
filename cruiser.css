@@ -106,6 +106,7 @@
 .cruiser-car-card[data-status="broken"] { border-left-color: #ff9a8a; }
 .cruiser-car-card[data-status="destroyed"] { border-left-color: #ff5533; opacity: 0.75; }
 .cruiser-car-card[data-deadline-low="true"] { border-left-color: #ff9a8a; }
+.cruiser-car-card[data-sampling="true"] { border-left-color: #c5f277; }
 
 .cruiser-car-head {
   display: flex;
@@ -130,6 +131,7 @@
 .cruiser-car-card[data-status="downloading"] .cruiser-car-state { color: #c5f277; }
 .cruiser-car-card[data-status="broken"] .cruiser-car-state { color: #ff9a8a; }
 .cruiser-car-card[data-status="destroyed"] .cruiser-car-state { color: #ff5533; }
+.cruiser-car-card[data-sampling="true"] .cruiser-car-state { color: #c5f277; }
 
 .cruiser-car-meta {
   font-size: 10.5px;
@@ -205,6 +207,10 @@
 }
 
 .cruiser-car-progress-label { color: #f6c85f; }
+.cruiser-car-card[data-sampling="true"] .cruiser-car-progress-label { color: #c5f277; }
+.cruiser-car-card[data-sampling="true"] .cruiser-progress-bar .cruiser-bar-fill {
+  background: linear-gradient(90deg, #6fa84a, #c5f277);
+}
 
 /* Sub-Tabs: Flotte / Log */
 .cruiser-tabs {

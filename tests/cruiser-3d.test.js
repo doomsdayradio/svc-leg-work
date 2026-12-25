@@ -170,3 +170,19 @@ test("Kaputte Autos zeigen Reparatur-Symbol und Sekunden-Countdown über dem Fah
   const view = fs.readFileSync(require.resolve("../cruiser-view.js"), "utf8");
   assert.match(view, /car\.repairSecondsLeft/);
 });
+
+test("Sammelnde Autos zeigen einen Loading-Ring mit Datenfortschritt über dem Fahrzeug", () => {
+  const fs = require("node:fs");
+  const source = fs.readFileSync(require.resolve("../cruiser-3d.js"), "utf8");
+  assert.match(source, /loadingMarker/);
+  assert.match(source, /updateLoadingMarker\(visual, car, groundY\)/);
+  assert.match(source, /car\.sampleProgress/);
+  assert.match(source, /DATEN-LOAD/);
+  assert.match(source, /ctx\.arc\(/);
+  assert.match(source, /loadingTexture\.needsUpdate = true/);
+  assert.match(source, /loadingMarkers:/);
+  const view = fs.readFileSync(require.resolve("../cruiser-view.js"), "utf8");
+  assert.match(view, /car\.sampling/);
+  assert.match(view, /car\.sampleSecondsLeft/);
+  assert.match(view, /Daten-Load/);
+});
