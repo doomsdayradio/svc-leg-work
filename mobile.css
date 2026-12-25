@@ -1,0 +1,962 @@
+@media (max-width: 900px) {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  body {
+    min-width: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .app-shell {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 12px;
+  }
+
+  .card,
+  .overview-card,
+  .page-nav {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .card {
+    padding: 10px;
+  }
+
+  .card > *,
+  .slot-wiring > *,
+  .dashboard-stage > *,
+  .race-panel,
+  .rat-panel,
+  .bot-lab-page,
+  .bot-strategies,
+  .bot-report {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  canvas,
+  img,
+  svg {
+    max-width: 100%;
+  }
+
+  button,
+  .page-nav a,
+  summary,
+  .slot-game,
+  .cruiser-car-card {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .game-intro,
+  .cruiser-intro,
+  .race-intro {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .passage-panel {
+    min-width: 0;
+    padding: 8px;
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  .slot-wiring,
+  .battle-layout,
+  .dashboard-stage[data-prime-tab="battle"] .battle-layout,
+  .astro-overview-layout,
+  .omen-layout,
+  .astro-fortune-panel,
+  .astro-houses-layout,
+  .rat-analysis-grid,
+  .killcoin-layout,
+  .shakespeare-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stat-grid.battle-stat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .astro-overview-layout {
+    grid-template-areas: "stats" "timeline" "trends";
+  }
+
+  .astro-fortune-text,
+  .astro-fortune-bausteine {
+    grid-column: 1;
+  }
+
+  .cruiser-fleet-layout,
+  .cruiser-log-layout {
+    flex-direction: column;
+  }
+
+  .cruiser-fleet-preview,
+  .cruiser-log-stats {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .dashboard-stage,
+  .dashboard-stage[data-prime-tab="time"],
+  .dashboard-stage[data-prime-tab="battle"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: none;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .dashboard-stage .visualization-view,
+  .dashboard-stage #visualization-clock,
+  .dashboard-stage #visualization-matrix,
+  .dashboard-stage #visualization-distribution,
+  .dashboard-stage #visualization-live,
+  .dashboard-stage #visualization-dynamics,
+  .dashboard-stage #prime-history-panel {
+    grid-area: auto;
+    grid-column: auto;
+    grid-row: auto;
+    min-width: 0;
+    min-height: 0;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  .dashboard-stage #visualization-matrix .battle-layout {
+    flex: none;
+    height: auto;
+  }
+
+  .dashboard-stage #visualization-matrix .battle-arena,
+  .battle-arena {
+    width: 100%;
+    height: auto;
+    max-height: none;
+    aspect-ratio: 1;
+  }
+
+  .dashboard-stage .stats-section {
+    overflow: visible;
+  }
+
+  .dashboard-stage #visualization-live .combined-table-scroll {
+    flex: none;
+    max-height: 280px;
+    overflow: auto;
+  }
+
+  .dashboard-stage #visualization-dynamics .compact-events {
+    flex: none;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  .dashboard-stage #visualization-distribution .distribution-prime-gap {
+    flex: none;
+    min-height: 190px;
+  }
+
+  .dashboard-stage #prime-history-panel .prime-history-layout {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: "stats" "history" "prime";
+  }
+
+  .dashboard-stage #prime-history-panel .prime-stat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dashboard-stage #prime-history-panel .history-scroll {
+    width: 100%;
+    height: 240px;
+    max-height: 240px;
+  }
+
+  .dashboard-stage #prime-history-panel .prime-timeline-track .timeline-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .table-scroll,
+  .astro-extended-table-wrap,
+  .rat-table-scroll,
+  .bot-report-table-scroll {
+    display: block;
+    max-width: 100%;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .battle-table-scroll {
+    max-width: 100%;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  .battle-ranking-table {
+    min-width: 600px;
+    table-layout: auto;
+    font-size: 10px;
+  }
+
+  .bot-report-table {
+    min-width: 640px;
+  }
+
+  #cruiser-stage,
+  .race-scene-panel,
+  .rat-aim-scene,
+  .astro-orbits-stage {
+    width: 100%;
+    height: clamp(240px, 56vw, 420px);
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+
+  .cruiser-fleet-preview-stage,
+  .race-preview-wrap {
+    width: 100%;
+    height: clamp(240px, 56vw, 420px);
+    min-height: 0;
+  }
+
+  .race-pig-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .race-preview-wrap {
+    position: relative;
+    inset: auto;
+  }
+
+  .race-pig-side {
+    position: static;
+    inset: auto;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    border-top: 1px solid rgba(61, 90, 76, 0.4);
+    border-left: 0;
+    backdrop-filter: none;
+  }
+
+  .killcoin-stage,
+  .shakespeare-stage {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: none;
+    aspect-ratio: 1;
+  }
+
+  .killcoin-stage-wrap .killcoin-stage {
+    flex: none;
+  }
+
+  .shakespeare-panel {
+    overflow: visible;
+  }
+
+  .patch-tooltip {
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+}
+
+@media (max-width: 720px) {
+  .page-nav {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    flex-wrap: nowrap;
+    gap: 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    border-bottom: 1px solid #1d3329;
+    border-radius: 12px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .page-nav-brand {
+    display: none;
+  }
+
+  .page-nav a {
+    flex: 0 0 auto;
+    min-width: 104px;
+    min-height: 44px;
+    padding: 10px;
+    scroll-snap-align: center;
+  }
+
+  .page-nav a[aria-current="page"] {
+    border-radius: 9px;
+  }
+
+  .page-nav a[aria-current="page"]::before {
+    display: none;
+  }
+
+  .card {
+    border-radius: 0 0 12px 12px;
+  }
+
+  .race-tabs,
+  .astro-subtabs {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    padding-bottom: 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .race-tab,
+  .astro-subtab {
+    flex: 0 0 auto;
+  }
+
+  .slot-wiring {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  #slot-cables {
+    display: none;
+  }
+
+  .slotmachine-panel {
+    order: 1;
+    width: 100%;
+  }
+
+  .slot-games-section {
+    order: 2;
+    width: 100%;
+  }
+
+  .slot-results-col {
+    order: 3;
+    width: 100%;
+  }
+
+  .slot-bot-col {
+    order: 4;
+    width: 100%;
+  }
+
+  #slot-games {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .slotmachine-panel.has-3d #slot-stage {
+    width: 100%;
+    height: clamp(260px, 80vw, 420px);
+    max-height: none;
+    aspect-ratio: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .app-shell {
+    padding: calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+  }
+
+  .card {
+    padding: 8px;
+  }
+
+  button {
+    min-height: 44px;
+  }
+
+  input,
+  select,
+  textarea,
+  .astro-extended-field input,
+  .astro-extended-field select,
+  .astro-extended-field textarea,
+  .bot-strategy-field input,
+  .bot-strategy-field select,
+  .race-setup-row select {
+    max-width: 100%;
+    font-size: 16px;
+  }
+
+  .visualization-tabs,
+  .cruiser-tabs,
+  .rat-tabs,
+  .shakespeare-tabs {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .visualization-tabs button,
+  .cruiser-tab,
+  .rat-tab,
+  .race-tab,
+  .shakespeare-tab,
+  .astro-subtab,
+  .astro-table-details > summary,
+  .betting-admin summary,
+  .overview-patches-summary {
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  .visualization-tabs button {
+    flex: 1 1 40%;
+  }
+
+  .prime-tabs {
+    display: flex;
+    width: 100%;
+  }
+
+  .prime-tabs button {
+    min-width: 0;
+  }
+
+  .section-heading,
+  .header-actions,
+  .bot-lab-head,
+  .cycle-report-header,
+  .race-pig-panel-head,
+  .corpus-head,
+  .killcoin-nailstats-head {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .header-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .stat-grid,
+  .stat-grid.battle-stat-grid,
+  .speed-grid,
+  .prime-stat-grid,
+  .astro-overview .astro-stat-grid,
+  .astro-extended-stats,
+  .omen-stat-grid,
+  .rat-stats-grid,
+  .slot-bot-stats,
+  .dashboard-stage #visualization-dynamics .speed-grid,
+  .dashboard-stage #prime-history-panel .prime-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat-grid span,
+  .stat-grid output,
+  .rat-stat output,
+  .astro-extended-stats span,
+  .astro-extended-stats output,
+  .timeline-label,
+  .omen-item-title,
+  .omen-trigger-value {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .data-table th,
+  .data-table td,
+  .astro-extended-table th,
+  .astro-extended-table td,
+  .rat-shot-table td {
+    padding: 7px 8px;
+  }
+
+  .battle-ranking-table thead th {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+  }
+
+  .battle-ranking-table thead th::before {
+    content: none;
+  }
+
+  .compact-event {
+    grid-template-columns: minmax(52px, 0.8fr) minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .compact-event output {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .timeline-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .timeline-time {
+    display: none;
+  }
+
+  .omen-list-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .omen-countdown,
+  .omen-item-value {
+    min-width: 0;
+    text-align: left;
+  }
+
+  .astro-fortune-panel,
+  .astro-extended-panel,
+  .omen-panel,
+  .compact-panel,
+  .bot-strategies,
+  .bot-report,
+  .cycle-report,
+  .race-pig-panel,
+  .race-events-panel,
+  .shakespeare-corpus,
+  .killcoin-panel {
+    padding: 10px;
+  }
+
+  .astro-extended-field {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .astro-contact-list {
+    min-width: 0;
+  }
+
+  .astro-quadrant-grid,
+  .astro-reception-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .slotmachine-head {
+    gap: 8px;
+  }
+
+  .slot-balance {
+    flex: 1 1 100%;
+  }
+
+  #slot-spin,
+  #slot-test-scribs {
+    flex: 1 1 140px;
+    min-height: 44px;
+    margin-left: 0;
+  }
+
+  .slotmachine-panel.has-3d #slot-spin {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .slot-results-col #slot-reels {
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .slot-results-col .slot-reel {
+    min-width: 0;
+    padding: 8px 4px;
+  }
+
+  .slot-results-col .slot-reel-number {
+    font-size: 28px;
+  }
+
+  .slot-reel-effect,
+  .slot-game-name,
+  .slot-game-bet,
+  .slot-bot-log-text {
+    overflow-wrap: anywhere;
+  }
+
+  #slot-games {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .slot-game {
+    min-width: 0;
+    padding: 10px 6px;
+  }
+
+  .slot-bot-unit {
+    grid-template-columns: 64px minmax(0, 1fr);
+    padding: 10px;
+  }
+
+  .slot-bot-face {
+    width: 64px;
+  }
+
+  .slot-bot-col .betting-list,
+  .slot-bot-col #slot-bot-log,
+  .betting-list {
+    max-height: 320px;
+  }
+
+  .bot-strategy-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bot-strategy-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .bot-strategy-actions,
+  .bot-strategy-form-buttons,
+  .betting-admin-actions {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .bot-strategy-actions {
+    width: 100%;
+  }
+
+  .bot-strategy-actions button,
+  .bot-strategy-form-buttons button,
+  .betting-admin-actions button,
+  .bot-report-dim {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+
+  .bot-strategy-market,
+  .betting-admin-row,
+  .astro-extended-check {
+    min-height: 44px;
+  }
+
+  .cycle-report-totals > div {
+    min-width: 0;
+  }
+
+  .cycle-report-step-title {
+    flex-wrap: wrap;
+  }
+
+  .cycle-report-step-link {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .cruiser-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .cruiser-toolbar output {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #cruiser-message {
+    grid-column: 1 / -1;
+  }
+
+  .cruiser-car-stats {
+    gap: 6px;
+  }
+
+  .cruiser-car-stat-line {
+    flex-wrap: wrap;
+  }
+
+  .rat-toolbar-item {
+    flex: 1 1 140px;
+    flex-wrap: wrap;
+  }
+
+  .rat-toolbar input[type="range"] {
+    flex: 1 1 100px;
+    width: 100%;
+    min-width: 0;
+    min-height: 32px;
+  }
+
+  .rat-latest-shot {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .rat-wheel-menu {
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+
+  .race-hud {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+
+  .race-hud div {
+    min-width: 0;
+  }
+
+  .race-hud output {
+    overflow-wrap: anywhere;
+  }
+
+  .race-pig-status {
+    margin-left: 0;
+  }
+
+  .race-setup-row {
+    grid-template-columns: minmax(72px, auto) minmax(0, 1fr) auto;
+  }
+
+  .race-setup-row select {
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .race-setup-row input[type="range"] {
+    min-height: 32px;
+  }
+
+  .corpus-head {
+    gap: 6px 10px;
+  }
+
+  #shakespeare-corpus-percent {
+    margin-left: 0;
+  }
+
+  .corpus-work-head,
+  .corpus-scene-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+    min-height: 44px;
+  }
+
+  .corpus-work-title,
+  .corpus-scene-label {
+    grid-column: 1;
+    grid-row: 1;
+    overflow-wrap: anywhere;
+  }
+
+  .corpus-work-percent,
+  .corpus-scene-percent {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .corpus-work-bar,
+  .corpus-scene-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .corpus-work-pieces {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    text-align: left;
+  }
+
+  .corpus-work-scenes {
+    padding-right: 4px;
+    padding-left: 4px;
+  }
+
+  .killcoin-stats {
+    flex: none;
+    grid-auto-rows: auto;
+  }
+
+  .killcoin-nail-grid {
+    align-items: flex-start;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .killcoin-nail-row {
+    flex: none;
+  }
+
+  .killcoin-countdown {
+    max-width: calc(100% - 16px);
+    white-space: nowrap;
+  }
+
+  .patch-tooltip {
+    width: calc(100vw - 16px);
+    overflow: hidden;
+  }
+
+  .patch-tooltip-tilt {
+    transform: none;
+  }
+
+  .patch-tooltip-wobble {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px;
+    animation: none;
+  }
+
+  .patch-tooltip-visual {
+    margin: 0 auto;
+  }
+
+  .patch-tooltip-image {
+    max-width: 140px;
+    max-height: 160px;
+  }
+
+  .patch-tooltip-body {
+    padding: 10px;
+  }
+
+  .patch-tooltip-name {
+    font-size: 16px;
+  }
+
+  .patch-tooltip-row {
+    font-size: 12px;
+  }
+
+  .kutte-confirm-overlay {
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  .kutte-confirm-box {
+    width: min(440px, 100%);
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  .kutte-confirm-actions {
+    flex-wrap: wrap;
+  }
+
+  .kutte-confirm-button {
+    flex: 1 1 120px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 380px) {
+  .app-shell {
+    padding-right: calc(6px + env(safe-area-inset-right));
+    padding-left: calc(6px + env(safe-area-inset-left));
+  }
+
+  .card {
+    padding: 6px;
+  }
+
+  .page-nav a {
+    min-width: 96px;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+
+  .cruiser-toolbar,
+  .cruiser-car-stats,
+  .race-hud {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cycle-report-step-marker {
+    flex-basis: 56px;
+    width: 56px;
+  }
+
+  .patch-tooltip-image {
+    max-width: 110px;
+    max-height: 120px;
+  }
+}
+
+@media (max-width: 700px) and (max-height: 500px) {
+  .patch-tooltip-image,
+  .patch-tooltip-desc {
+    display: none;
+  }
+
+  .patch-tooltip-body {
+    gap: 4px;
+  }
+}
+
+@media (pointer: coarse) {
+  button,
+  .page-nav a {
+    min-height: 44px;
+  }
+
+  input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+  }
+
+  input[type="range"] {
+    min-height: 32px;
+  }
+
+  .rat-menu-close {
+    min-width: 44px;
+  }
+
+  .slotmachine-panel.has-3d #slot-spin {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .slot-game:hover:not(:disabled),
+  .cycle-report-step-link:hover {
+    transform: none;
+  }
+}

@@ -476,6 +476,7 @@
       }
     }
 
+    renderer.domElement.style.touchAction = "pan-y";
     renderer.domElement.addEventListener("pointermove", onLeverPointerMove);
     renderer.domElement.addEventListener("pointerdown", onLeverPointerDown);
 

@@ -388,6 +388,7 @@
         dimRow.appendChild(button);
         reportButtons.set(dim, button);
       }
+      const tableScroll = el("div", "bot-report-table-scroll");
       const table = el("table", "bot-report-table");
       const thead = el("thead");
       const headRow = el("tr");
@@ -397,8 +398,9 @@
       thead.appendChild(headRow);
       const tbody = el("tbody");
       table.append(thead, tbody);
+      tableScroll.append(table);
       strategyForm.reportBody = tbody;
-      elements.botReport.append(reportHead, dimRow, table);
+      elements.botReport.append(reportHead, dimRow, tableScroll);
     }
 
     function renderStrategies(model) {

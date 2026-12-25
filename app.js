@@ -908,6 +908,13 @@
       resetPatchTilt();
       hidePatchTooltip();
     });
+    games.addEventListener("click", (event) => {
+      const tile = tileFrom(event);
+      const patch = tile && patchForTile(tile);
+      if (patch) {
+        showPatchTooltip(tile, patch);
+      }
+    });
     games.addEventListener("focusin", (event) => {
       const tile = tileFrom(event);
       const patch = tile && patchForTile(tile);
@@ -919,6 +926,8 @@
       resetPatchTilt();
       hidePatchTooltip();
     });
+    window.addEventListener?.("resize", hidePatchTooltip);
+    window.addEventListener?.("scroll", hidePatchTooltip, { passive: true });
     syncPatchBar();
   }
 
@@ -1094,6 +1103,8 @@
       document.body.dataset.activeSlotTab = slotTab;
       document.title = titles[known];
       window.scrollTo?.(0, 0);
+      const activeLink = links.find((link) => link.dataset.pageLink === active);
+      activeLink?.scrollIntoView?.({ block: "nearest", inline: "center" });
       applyPatchLocks();
     };
 
