@@ -116,5 +116,21 @@ test("Gelaende, Kurven, Sperren und weiche Scheinwerfer sind verdrahtet", () => 
   assert.match(source, /snapshot\.obstacles \|\| \[\]/);
   assert.match(source, /TorusGeometry/);
   assert.match(source, /PointLight/);
-  assert.match(source, /HALF_WIDTH = 2\.1/);
+  assert.match(source, /HALF_WIDTH = 4\.0/);
+});
+
+test("Wasteland-Details: strassenfreie Streuung, Graffiti und schwarzer Auspuff", () => {
+  const fs = require("node:fs");
+  const source = fs.readFileSync(require.resolve("../cruiser-3d.js"), "utf8");
+  assert.match(source, /function scenerySpot\(/);
+  assert.match(source, /game\.distanceToRoad\(x, z\)/);
+  assert.match(source, /roadDistance > roadHalf \+ objectRadius \+ 1\.4/);
+  assert.match(source, /index < 16; index \+= 1/);
+  assert.match(source, /index < 85; index \+= 1/);
+  assert.match(source, /const graffitiText = "Doomsday Radio"/);
+  assert.match(source, /new THREE\.CanvasTexture\(graffitiCanvas\)/);
+  assert.match(source, /color: 0x090909/);
+  assert.match(source, /index < 14; index \+= 1/);
+  assert.match(source, /baseDish\.rotation\.y \+= delta \* 0\.35/);
+  assert.match(source, /terrainDiscGeometry\(node\.x, node\.z, 4\.75/);
 });
