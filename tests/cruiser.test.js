@@ -378,7 +378,7 @@ test("Bot kehrt bei voller Ladung, hohem Schaden und nahender Deadline zurueck",
   assert.equal(c.status, "returning", "Deadline naehert sich");
 });
 
-test("Rueckkehr an der Basis dumpt die Daten und schreibt Punkte gut", () => {
+test("Rueckkehr an der Basis lädt Daten zunächst in der Garage und schreibt Punkte erst nach dem Download gut", () => {
   const state = CruiserGame.createState();
   const home = car(state);
   home.status = "returning";
@@ -391,14 +391,71 @@ test("Rueckkehr an der Basis dumpt die Daten und schreibt Punkte gut", () => {
   home.sensors = ["radio"];
   isolateCar(state, home.id);
   const events = CruiserGame.update(state, 0.5, constant(0.5));
+  assert.ok(events.some((event) => event.kind === "downloadStart"), "Download startet");
+  assert.equal(home.status, CruiserGame.STATUS.DOWNLOADING);
+  assert.equal(state.score, 0, "Punkte erst nach Abschluss");
+  assert.ok(home.cargo > 0, "Ladung bleibt während des Downloads erhalten");
+  for (let index = 0; index < 30 && home.status === CruiserGame.STATUS.DOWNLOADING; index += 1) {
+    events.push(...CruiserGame.update(state, 0.1, constant(0.5)));
+  }
   const dump = events.find((event) => event.kind === "dump");
-  assert.ok(dump, "Dump-Ereignis");
+  assert.ok(dump, "Dump-Ereignis nach dem Download");
   assert.equal(dump.carId, "car-1");
   assert.ok(dump.amount >= 80, "Tiefenwert wird gutgeschrieben");
   assert.ok(state.score >= 80, "Punkte erhoeht");
   assert.equal(state.totalDumped, 1);
   assert.equal(home.status, "base");
   assert.equal(home.cargo, 0);
+  assert.equal(state.baseLocked, false);
+});
+
+test("Garage: nur ein Auto lädt, andere Rückkehrer warten außerhalb der gesperrten Zentrale", () => {
+  const state = CruiserGame.createState();
+  const [first, second, third] = state.cars;
+  state.weather.endsAt = 999;
+  state.laser.nextAt = 999;
+  state.nextClosureAt = 999;
+  Object.assign(first, {
+    status: CruiserGame.STATUS.RETURNING,
+    from: "wild",
+    to: "base",
+    progress: 0.99,
+    cargo: 50,
+    cargoValue: 80,
+    tripTime: 10,
+    sensors: ["radio"],
+  });
+  Object.assign(second, {
+    status: CruiserGame.STATUS.RETURNING,
+    from: "sand",
+    to: "base",
+    progress: 0.99,
+    cargo: 40,
+    cargoValue: 60,
+    tripTime: 10,
+    sensors: ["radio"],
+  });
+  Object.assign(third, { status: CruiserGame.STATUS.DESTROYED, respawnTimer: 999, x: 1000, z: 1000 });
+  CruiserGame.update(state, 0.1, constant(0.5));
+  assert.equal(first.status, CruiserGame.STATUS.DOWNLOADING);
+  assert.equal(second.status, CruiserGame.STATUS.RETURNING);
+  assert.equal(second.baseWaiting, true);
+  assert.equal(state.baseLocked, true);
+  assert.equal(state.downloadCarId, first.id);
+  assert.ok(Math.hypot(second.x, second.z) > CruiserGame.BASE_RADIUS, "Warteposition liegt außerhalb der Zentrale");
+  const snapshot = CruiserGame.getSnapshot(state);
+  assert.equal(snapshot.baseLocked, true);
+  assert.equal(snapshot.downloadCarId, first.id);
+  assert.equal(snapshot.garageCapacity, 3);
+  assert.equal(snapshot.cars.find((entry) => entry.id === first.id).downloading, true);
+  assert.equal(snapshot.cars.find((entry) => entry.id === second.id).baseLocked, true);
+  for (let index = 0; index < 5; index += 1) {
+    CruiserGame.update(state, 0.1, constant(0.5));
+    assert.ok(state.cars.filter((entry) => entry.status === CruiserGame.STATUS.DOWNLOADING).length <= 1);
+    assert.equal(second.status, CruiserGame.STATUS.RETURNING);
+  }
+  assert.ok(CruiserGame.getSnapshot(state).cars.find((entry) => entry.id === first.id).downloadProgress > 0);
+  assert.equal(state.score, 0, "kein zweiter Download und keine vorzeitige Gutschrift");
 });
 
 test("recallCar funkt ein unterwegs befindliches Auto zurueck", () => {
@@ -894,8 +951,8 @@ test("Regel: Auch die Abfahrt von der Basis meidete Ankunfts-Kante", () => {
   car.cargoValue = 120;
   isolateCar(state, car.id);
   const rng = () => 0.4;
-  CruiserGame.update(state, 0.1, rng); // Ankunft -> dumpCargo
-  assert.equal(car.status, CruiserGame.STATUS.BASE, "an der Basis");
+  CruiserGame.update(state, 0.1, rng); // Ankunft -> Download in der Garage
+  assert.equal(car.status, CruiserGame.STATUS.DOWNLOADING, "lädt zunächst in der Garage");
   assert.equal(car.arrivedFrom, "sand", "Ankunfts-Kante gemerkt");
   // Service ablaufen lassen -> Abfahrt.
   for (let i = 0; i < 80; i += 1) {

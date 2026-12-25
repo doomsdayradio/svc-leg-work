@@ -102,6 +102,7 @@
 
 .cruiser-car-card[data-status="out"] { border-left-color: #3d5a4c; }
 .cruiser-car-card[data-status="returning"] { border-left-color: #f6c85f; }
+.cruiser-car-card[data-status="downloading"] { border-left-color: #c5f277; }
 .cruiser-car-card[data-status="broken"] { border-left-color: #ff9a8a; }
 .cruiser-car-card[data-status="destroyed"] { border-left-color: #ff5533; opacity: 0.75; }
 .cruiser-car-card[data-deadline-low="true"] { border-left-color: #ff9a8a; }
@@ -127,6 +128,7 @@
 }
 
 .cruiser-car-card[data-status="returning"] .cruiser-car-state { color: #f6c85f; }
+.cruiser-car-card[data-status="downloading"] .cruiser-car-state { color: #c5f277; }
 .cruiser-car-card[data-status="broken"] .cruiser-car-state { color: #ff9a8a; }
 .cruiser-car-card[data-status="destroyed"] .cruiser-car-state { color: #ff5533; }
 .cruiser-car-card[data-sampling="true"] .cruiser-car-state { color: #c5f277; }
@@ -194,6 +196,9 @@
   background: linear-gradient(90deg, #a83a2f, #ff5533);
 }
 .cruiser-progress-bar .cruiser-bar-fill { background: linear-gradient(90deg, #8a6d3a, #f6c85f); }
+.cruiser-car-card[data-status="downloading"] .cruiser-progress-bar .cruiser-bar-fill {
+  background: linear-gradient(90deg, #6fa84a, #c5f277);
+}
 
 .cruiser-car-progress {
   display: grid;
