@@ -39,6 +39,26 @@ function isolateCar(state, keepId) {
   }
 }
 
+function prepareSamplingCar(state, keepId = "car-1") {
+  isolateCar(state, keepId);
+  const target = car(state, keepId);
+  target.status = CruiserGame.STATUS.OUT;
+  target.from = "base";
+  target.to = "wild";
+  target.target = "ruine";
+  target.progress = 1;
+  target.sensors = ["radio"];
+  target.tripTime = 5;
+  const point = CruiserGame.carPointOnEdge(target, target.from, target.to, 1);
+  target.x = point.x;
+  target.z = point.z;
+  target.heading = point.heading;
+  state.weather = { type: "clear", endsAt: 999 };
+  state.laser.nextAt = 999;
+  state.nextClosureAt = 999;
+  return target;
+}
+
 test("createState: drei Autos an der Basis, klares Wetter", () => {
   const state = CruiserGame.createState();
   assert.equal(state.cars.length, 3);
@@ -65,13 +85,104 @@ test("Bot schickt die Autos nach der Service-Zeit automatisch los", () => {
   }
 });
 
-test("Autos sammeln mit Sensoren Daten waehrend der Fahrt", () => {
+test("Autos sammeln keine Daten waehrend der Fahrt", () => {
   const state = CruiserGame.createState();
-  run(state, 8, constant(0.5));
-  const out = state.cars.filter((c) => c.status === "out" || c.status === "returning");
-  assert.ok(out.length > 0, "mindestens ein Auto unterwegs");
-  const withCargo = out.filter((c) => c.cargo > 0 || c.cargoValue > 0);
-  assert.ok(withCargo.length > 0, "Daten wurden gesammelt");
+  const target = prepareSamplingCar(state);
+  target.progress = 0.25;
+  const point = CruiserGame.carPointOnEdge(target, target.from, target.to, target.progress);
+  target.x = point.x;
+  target.z = point.z;
+  CruiserGame.update(state, 0.5, constant(0.5));
+  assert.equal(target.cargo, 0);
+  assert.equal(target.cargoValue, 0);
+  assert.equal(target.sampling, false);
+  assert.ok(target.distanceDriven > 0, "Das Auto ist tatsächlich gefahren");
+});
+
+test("Sammelstopp lädt Daten im Stillstand mit sichtbarem Fortschritt", () => {
+  const state = CruiserGame.createState();
+  const target = prepareSamplingCar(state);
+  assert.equal(CruiserGame.startSamplingIfUseful(state, target), true);
+  const x = target.x;
+  const z = target.z;
+  const distanceDriven = target.distanceDriven;
+  const events = CruiserGame.update(state, 0.5, constant(0.5));
+  assert.equal(target.sampling, true);
+  assert.equal(target.x, x);
+  assert.equal(target.z, z);
+  assert.equal(target.distanceDriven, distanceDriven);
+  assert.ok(target.cargo > 0, "Nur der Stopp erzeugt Daten");
+  const snapshot = CruiserGame.getSnapshot(state).cars.find((entry) => entry.id === target.id);
+  assert.ok(snapshot.sampleProgress > 0 && snapshot.sampleProgress < 1);
+  assert.ok(snapshot.sampleSecondsLeft > 0);
+  assert.equal(snapshot.sampleRate, 2.4);
+  events.push(...run(state, 3, constant(0.5)));
+  const complete = events.find((event) => event.kind === "sampleComplete");
+  assert.ok(complete, "Der Stopp wird regulär abgeschlossen");
+  assert.ok(complete.amount > 0);
+  assert.equal(target.sampling, false);
+  assert.ok(Math.abs(target.cargo - complete.amount) < 1e-9, "Die anschließende Fahrt sammelt nicht weiter");
+});
+
+test("Sammel-KI wägt Wetter, Verkehr, Laser und Deadline ab", () => {
+  const weatherState = CruiserGame.createState();
+  const weatherCar = prepareSamplingCar(weatherState);
+  weatherCar.from = "gravel";
+  weatherCar.to = "fog";
+  weatherCar.sensors = ["visibility"];
+  const weatherPoint = CruiserGame.carPointOnEdge(weatherCar, weatherCar.from, weatherCar.to, 1);
+  weatherCar.x = weatherPoint.x;
+  weatherCar.z = weatherPoint.z;
+  weatherState.weather.type = "acid";
+  assert.equal(CruiserGame.evaluateSamplingStop(weatherState, weatherCar).shouldStop, false, "Säureregen lohnt nicht");
+  weatherState.weather.type = "fog";
+  assert.equal(CruiserGame.evaluateSamplingStop(weatherState, weatherCar).shouldStop, true, "Nebel steigert den Sichtsensor-Ertrag");
+
+  const state = CruiserGame.createState();
+  const target = prepareSamplingCar(state);
+  const approaching = state.cars[1];
+  approaching.status = CruiserGame.STATUS.OUT;
+  approaching.from = "base";
+  approaching.to = "wild";
+  approaching.progress = 0.5;
+  approaching.x = target.x;
+  approaching.z = target.z + 20;
+  assert.equal(CruiserGame.evaluateSamplingStop(state, target).reason, "traffic", "Eintreffender Verkehr hat Vorrang");
+  approaching.status = CruiserGame.STATUS.DESTROYED;
+  approaching.x = 1000;
+  approaching.z = 1000;
+  state.laser.active = {
+    satIndex: 0,
+    target: { x: target.x, z: target.z, carId: target.id },
+    phase: "warning",
+    endsAt: state.time + 5,
+  };
+  assert.equal(CruiserGame.evaluateSamplingStop(state, target).reason, "laser");
+  state.laser.active = null;
+  target.tripTime = CruiserGame.TRIP_LIMIT - 10;
+  assert.equal(CruiserGame.evaluateSamplingStop(state, target).reason, "deadline");
+});
+
+test("Lasergefahr bricht den Daten-Load ab und die Weiterfahrt sammelt nicht", () => {
+  const state = CruiserGame.createState();
+  const target = prepareSamplingCar(state);
+  CruiserGame.startSamplingIfUseful(state, target);
+  CruiserGame.update(state, 0.5, constant(0.5));
+  assert.ok(target.cargo > 0);
+  state.laser.active = {
+    satIndex: 0,
+    target: { x: target.x, z: target.z, carId: target.id },
+    phase: "warning",
+    endsAt: state.time + 5,
+  };
+  const events = CruiserGame.update(state, 0.1, constant(0.5));
+  const abort = events.find((event) => event.kind === "sampleAbort");
+  assert.ok(abort);
+  assert.equal(abort.reason, "laser");
+  assert.equal(target.sampling, false);
+  const cargo = target.cargo;
+  CruiserGame.update(state, 0.5, constant(0.5));
+  assert.equal(target.cargo, cargo);
 });
 
 test("sensorFactor: Zonen und Terrain steuern die Ausbeute", () => {
