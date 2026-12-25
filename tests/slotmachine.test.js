@@ -182,6 +182,91 @@ test("getSnapshot liefert alle Anzeige-Werte", () => {
   assert.equal(expired.secondsLeft, 0);
 });
 
+test("spin ueberspringt fuehrende Nieten-Runden (0 Spiele)", () => {
+  const state = SlotMachine.createState();
+  // Walze 1: Bombe -> 0 (Niete), Walze 2: 4, Walze 3: 2
+  const random = sequenceRandom([0.5, 0.70, 0.5, 0.5, 0.2, 0.5]);
+  const result = SlotMachine.spin(state, 1000, random);
+  assert.equal(result.ok, true);
+  assert.equal(result.skipped, 1, "eine Nieten-Runde uebersprungen");
+  assert.equal(result.expired, false);
+  assert.equal(state.phase, "active");
+  assert.equal(state.roundIndex, 1, "startet direkt in Runde 2");
+  assert.equal(state.roundEndsAt, 1000 + SlotMachine.ROUND_SECONDS, "volle Rundenzeit ab Dreh");
+  assert.equal(SlotMachine.roundCount(state), 4);
+});
+
+test("spin ueberspringt auch Strahlung auf einer 1 (ergibt 0)", () => {
+  const state = SlotMachine.createState();
+  // Walze 1: Zahl 1 + Strahlung -> 0, Walze 2+3: 4 ohne Symbol
+  const random = sequenceRandom([0.1, 0.80, 0.5, 0.5, 0.5, 0.5]);
+  const result = SlotMachine.spin(state, 1000, random);
+  assert.equal(SlotMachine.effectiveCount(state.reels[0]), 0);
+  assert.equal(result.skipped, 1);
+  assert.equal(state.roundIndex, 1);
+  assert.equal(state.phase, "active");
+});
+
+test("spin mit drei Nieten ist sofort abgelaufen und neu ziehbar", () => {
+  const state = SlotMachine.createState();
+  // Alle drei Walzen Bombe -> 0 Spiele in allen Runden
+  const random = sequenceRandom([0.5, 0.70, 0.5, 0.70, 0.5, 0.70]);
+  const result = SlotMachine.spin(state, 1000, random);
+  assert.equal(result.skipped, 3);
+  assert.equal(result.expired, true);
+  assert.equal(state.phase, "expired", "nichts zu spielen — Dreh sofort vorbei");
+  assert.equal(SlotMachine.roundCount(state), 0);
+  assert.deepEqual(SlotMachine.roundPicks(state), []);
+  assert.equal(SlotMachine.canSpin(state, 1000).ok, true, "sofort neu ziehen erlaubt");
+  const snapshot = SlotMachine.getSnapshot(state, 1000);
+  assert.equal(snapshot.phase, "expired");
+  assert.equal(snapshot.secondsLeft, 0);
+  // tick bleibt expired und haengt nicht
+  assert.equal(SlotMachine.tick(state, 1000 + 99 * SlotMachine.ROUND_SECONDS).expired, true);
+});
+
+test("tick ueberspringt Nieten-Runden ohne Wartezeit", () => {
+  const state = SlotMachine.createState();
+  // Walzen: 4, Bombe (0), 5
+  const random = sequenceRandom([0.5, 0.5, 0.5, 0.70, 0.7, 0.5]);
+  SlotMachine.spin(state, 0, random);
+  const roundSeconds = SlotMachine.ROUND_SECONDS;
+  assert.equal(state.roundIndex, 0);
+  // Rundenwechsel nach Runde 1: Runde 2 ist eine Niete und faellt aus,
+  // es geht sofort mit Runde 3 weiter (volle 60 s ab dem Wechsel).
+  const second = SlotMachine.tick(state, roundSeconds);
+  assert.equal(second.advanced, true);
+  assert.equal(second.skipped, 1);
+  assert.equal(second.expired, false);
+  assert.equal(state.roundIndex, 2);
+  assert.equal(state.roundEndsAt, 2 * roundSeconds);
+  assert.equal(SlotMachine.roundCount(state), 5);
+  // Innerhalb Runde 3 passiert nichts.
+  assert.equal(SlotMachine.tick(state, 2 * roundSeconds - 1).advanced, false);
+  // Ablauf nach Runde 3.
+  const end = SlotMachine.tick(state, 2 * roundSeconds);
+  assert.equal(end.expired, true);
+  assert.equal(state.phase, "expired");
+});
+
+test("tick ueberspringt Nieten am Ende und laesst den Dreh frueher ablaufen", () => {
+  const state = SlotMachine.createState();
+  // Walzen: 4, 5, Bombe (0)
+  const random = sequenceRandom([0.5, 0.5, 0.7, 0.5, 0.5, 0.70]);
+  SlotMachine.spin(state, 0, random);
+  const roundSeconds = SlotMachine.ROUND_SECONDS;
+  const second = SlotMachine.tick(state, roundSeconds);
+  assert.equal(second.skipped, 0);
+  assert.equal(state.roundIndex, 1);
+  // Nach Runde 2 waere noch die Nieten-Runde 3 — der Dreh endet sofort
+  // statt nach weiteren 60 s Wartezeit.
+  const end = SlotMachine.tick(state, 2 * roundSeconds);
+  assert.equal(end.advanced, true);
+  assert.equal(end.skipped, 1);
+  assert.equal(end.expired, true);
+  assert.equal(state.phase, "expired");
+});
+
 test("Konstanten sind vernuenftig", () => {
   assert.equal(SlotMachine.ROUNDS_PER_SPIN, 3);
   assert.equal(SlotMachine.MAX_GAMES, 7);

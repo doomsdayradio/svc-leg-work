@@ -16,6 +16,9 @@
   // pro Runde bis zur Walzen-Zahl Spiele aus; der Bot verkabelt sich
   // automatisch auf deren Wettmärkte. Im SLOT-BOT-Modus hält der Bot
   // die Kutte als Pfand und dreht/wählt/wettet autonom.
+  // Runden mit 0 freischaltbaren Spielen (Bombe oder Strahlung auf einer
+  // 1) sind Nieten und werden uebersprungen, statt auf ihre Ablaufzeit
+  // zu warten; sind alle drei Runden Nieten, ist der Dreh sofort vorbei.
   // Reines Logik-Modul ohne DOM — die View kommt aus slotmachine-view.js.
 
   const SPIN_COST = 50;
@@ -106,6 +109,21 @@
     }
   }
 
+  // Rueckt roundIndex auf die naechste spielbare Runde vor (Nieten-Runden
+  // mit 0 Spielen ueberspringen) und gibt die Zahl der uebersprungenen
+  // Runden zurueck. Ab ROUNDS_PER_SPIN sind alle Runden Nieten.
+  function skipUnplayableRounds(state) {
+    let skipped = 0;
+    while (
+      state.roundIndex < ROUNDS_PER_SPIN &&
+      (!state.reels || effectiveCount(state.reels[state.roundIndex]) === 0)
+    ) {
+      state.roundIndex += 1;
+      skipped += 1;
+    }
+    return skipped;
+  }
+
   // Erklaertext fuer die Ergebnis-Spalte: was das Symbol aus dem Roh-Wurf
   // macht. Ohne Symbol ist die Zahl bereits die wirksame Anzahl.
   function reelEffectText(reel) {
@@ -158,7 +176,13 @@
     state.picks = [[], [], []];
     state.lastJackpot = jackpot;
     state.spins += 1;
-    return { ok: true, reels, jackpot };
+    const skipped = skipUnplayableRounds(state);
+    if (state.roundIndex >= ROUNDS_PER_SPIN) {
+      // Alle drei Runden sind Nieten — nichts zu spielen, Dreh sofort vorbei.
+      state.phase = "expired";
+      state.roundEndsAt = now;
+    }
+    return { ok: true, reels, jackpot, skipped, expired: state.phase === "expired" };
   }
 
   // Runden-Fortschritt. Muss vor allen Lese-Zugriffen mit der aktuellen
@@ -169,16 +193,18 @@
       return { advanced: false, expired: Boolean(state && state.phase === "expired") };
     }
     let advanced = false;
+    let skipped = 0;
     while (state.phase === "active" && now >= state.roundEndsAt) {
       state.roundIndex += 1;
       advanced = true;
+      skipped += skipUnplayableRounds(state);
       if (state.roundIndex >= ROUNDS_PER_SPIN) {
         state.phase = "expired";
         break;
       }
       state.roundEndsAt += ROUND_SECONDS;
     }
-    return { advanced, expired: state.phase === "expired", roundIndex: state.roundIndex };
+    return { advanced, expired: state.phase === "expired", roundIndex: state.roundIndex, skipped };
   }
 
   function roundCount(state) {

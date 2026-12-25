@@ -233,11 +233,13 @@
           refs.symbol.textContent = reel.glyph || "";
           refs.symbol.title = reel.symbolLabel || "";
           const showResult = active || snapshot.phase === "expired";
+          const skipped = showResult && reel.count === 0;
           refs.count.textContent = showResult
-            ? (reel.count === 1 ? "Spiel wählbar" : "Spiele wählbar")
+            ? (skipped ? "Niete · Runde entfällt" : reel.count === 1 ? "Spiel wählbar" : "Spiele wählbar")
             : "";
           refs.effect.textContent = showResult ? (reel.effect || "") : "";
           refs.box.dataset.symbol = reel.symbol;
+          refs.box.dataset.skipped = skipped ? "true" : "false";
         } else {
           refs.number.textContent = "?";
           refs.symbol.textContent = "";

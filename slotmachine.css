@@ -196,6 +196,14 @@
   opacity: 0.45;
 }
 
+.slot-reel[data-skipped="true"] {
+  opacity: 0.45;
+}
+
+.slot-reel[data-skipped="true"] .slot-reel-number {
+  text-decoration: line-through;
+}
+
 .slot-reel-round {
   font-size: 10px;
   color: #8fae9f;
