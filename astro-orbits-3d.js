@@ -433,6 +433,20 @@
   const ENCOUNTER_DIST = 6;
   const FIGHT_DURATION = 5.5;
   const FIGHT_COOLDOWN = 22;
+  const UFO_MODEL_SCALE = 0.72;
+  const WARP_FIRST_SECONDS = 36;
+  const WARP_INTERVAL_SECONDS = 43;
+  const WARP_EFFECT_SECONDS = 0.8;
+  const ROLL_FIRST_SECONDS = 22;
+  const ROLL_INTERVAL_SECONDS = 34;
+  const ROLL_DURATION_SECONDS = 1.6;
+  const UFO_MESSAGES = Object.freeze([
+    "HALLO, ERDE!",
+    "HABT IHR WLAN?",
+    "NICHT FÜTTERN!",
+    "ICH WAR HIER",
+    "HIER PARKT KEIN IRDISCHER",
+  ]);
 
   // Loest die Kepler-Gleichung M = E - e*sin(E) per Newton-Iteration.
   function solveKepler(meanAnomaly, eccentricity) {
@@ -468,6 +482,87 @@
       x: planeX * cosNode + inclinedZ * sinNode,
       y: inclinedY,
       z: -planeX * sinNode + inclinedZ * cosNode,
+    };
+  }
+
+  function smoothstep(edge0, edge1, value) {
+    const u = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0)));
+    return u * u * (3 - 2 * u);
+  }
+
+  function wrapAngle(angle) {
+    return ((angle + Math.PI) % FULL_TURN + FULL_TURN) % FULL_TURN - Math.PI;
+  }
+
+  function combatEvasionAt(time, duration = FIGHT_DURATION) {
+    const value = Number(time);
+    const length = Number(duration);
+    if (!Number.isFinite(value) || !Number.isFinite(length) || value <= 0 || value >= length || length <= 0) {
+      return 0;
+    }
+    return smoothstep(0, Math.min(0.8, length / 3), value)
+      * (1 - smoothstep(length - Math.min(1.2, length / 3), length, value));
+  }
+
+  function warpStateAt(time, index = 0) {
+    const value = Number(time);
+    const craftIndex = Math.max(0, Math.floor(Number(index) || 0));
+    const first = WARP_FIRST_SECONDS + craftIndex * 17;
+    const interval = WARP_INTERVAL_SECONDS + craftIndex * 4;
+    if (!Number.isFinite(value) || value < first) {
+      return { active: false, count: 0, phase: 0, warped: false };
+    }
+    const sinceFirst = value - first;
+    const count = Math.floor(sinceFirst / interval) + 1;
+    const phase = sinceFirst - (count - 1) * interval;
+    return {
+      active: phase < WARP_EFFECT_SECONDS,
+      count,
+      phase,
+      warped: count % 2 === 1,
+    };
+  }
+
+  function warpedUfoOrbitPosition(elapsedSeconds, orbit = UFO_ORBIT, warpCount = 0) {
+    const count = Math.floor(Number(warpCount) || 0);
+    const halfTurn = ((count % 2) + 2) % 2;
+    return ufoOrbitPosition(elapsedSeconds + halfTurn * orbit.periodSeconds / 2, orbit);
+  }
+
+  function ufoRollAngleAt(time, index = 0) {
+    const value = Number(time);
+    const craftIndex = Math.max(0, Math.floor(Number(index) || 0));
+    const first = ROLL_FIRST_SECONDS + craftIndex * 13;
+    const interval = ROLL_INTERVAL_SECONDS + craftIndex * 5;
+    if (!Number.isFinite(value) || value < first) {
+      return 0;
+    }
+    const phase = (value - first) % interval;
+    if (phase >= ROLL_DURATION_SECONDS) {
+      return 0;
+    }
+    return smoothstep(0, 1, phase / ROLL_DURATION_SECONDS) * FULL_TURN;
+  }
+
+  function ufoMessageAt(time, index = 0) {
+    const value = Number(time);
+    const craftIndex = Math.max(0, Math.floor(Number(index) || 0));
+    const first = 12 + craftIndex * 9;
+    const interval = 27 + craftIndex * 4;
+    const duration = 3.2;
+    if (!Number.isFinite(value) || value < first) {
+      return null;
+    }
+    const sinceFirst = value - first;
+    const cycle = Math.floor(sinceFirst / interval);
+    const phase = sinceFirst - cycle * interval;
+    if (phase >= duration) {
+      return null;
+    }
+    return {
+      text: UFO_MESSAGES[(cycle + craftIndex * 2) % UFO_MESSAGES.length],
+      cycle,
+      progress: phase / duration,
     };
   }
 
@@ -1054,6 +1149,49 @@
       return texture;
     }
 
+    function addUfoShield(group, radius) {
+      const shield = new THREE.Group();
+      const bubble = new THREE.Mesh(
+        new THREE.SphereGeometry(radius, 32, 16),
+        new THREE.MeshBasicMaterial({
+          color: 0x66aaff,
+          transparent: true,
+          opacity: 0.1,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        }),
+      );
+      bubble.scale.y = 0.55;
+      shield.add(bubble);
+      const equator = new THREE.Mesh(
+        new THREE.TorusGeometry(radius, 0.012, 6, 64),
+        new THREE.MeshBasicMaterial({
+          color: 0x66aaff,
+          transparent: true,
+          opacity: 0.24,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      equator.rotation.x = Math.PI / 2;
+      shield.add(equator);
+      shield.position.y = 0.04;
+      group.add(shield);
+      return shield;
+    }
+
+    function addHullPanels(group, material, count, radius, y, width, depth) {
+      const geometry = new THREE.BoxGeometry(width, 0.025, depth);
+      for (let index = 0; index < count; index += 1) {
+        const angle = (index / count) * FULL_TURN;
+        const panel = new THREE.Mesh(geometry, material);
+        panel.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+        panel.rotation.y = Math.PI / 2 - angle;
+        group.add(panel);
+      }
+    }
+
     function buildUfo() {
       const group = new THREE.Group();
       const envMap = makeUfoEnvMap();
@@ -1084,6 +1222,11 @@
       band.rotation.x = Math.PI / 2;
       band.position.y = 0.03;
       group.add(band);
+      addHullPanels(group, darkMetal, 12, 0.72, 0.13, 0.18, 0.08);
+      const lowerSeam = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.014, 8, 64), darkMetal);
+      lowerSeam.rotation.x = Math.PI / 2;
+      lowerSeam.position.y = -0.14;
+      group.add(lowerSeam);
 
       // Glaskuppel mit leuchtendem Kern darin.
       const dome = new THREE.Mesh(
@@ -1101,9 +1244,24 @@
       );
       dome.position.y = 0.27;
       group.add(dome);
-      const core = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff2c0 }));
-      core.position.y = 0.34;
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff2c0 }));
+      core.position.y = 0.29;
       group.add(core);
+      const pilot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.085, 16, 12),
+        new THREE.MeshStandardMaterial({ color: 0x78d66b, roughness: 0.55 }),
+      );
+      pilot.scale.set(1, 1.12, 0.9);
+      pilot.position.set(0, 0.4, 0.02);
+      group.add(pilot);
+      for (const side of [1, -1]) {
+        const eye = new THREE.Mesh(
+          new THREE.SphereGeometry(0.018, 8, 6),
+          new THREE.MeshBasicMaterial({ color: 0x101820 }),
+        );
+        eye.position.set(side * 0.032, 0.42, 0.095);
+        group.add(eye);
+      }
 
       // Antenne mit blinkender Spitze.
       const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.16, 6), hullMaterial);
@@ -1131,7 +1289,22 @@
       // Kein Triebwerkslicht unter dem Rumpf (ausdruecklicher Wunsch):
       // das erste UFO fliegt ohne Schein, Kegel und Punktlicht darunter.
 
-      return { group, rimLights, rimMaterials, core, antennaTip };
+      for (let index = 0; index < 4; index += 1) {
+        const angle = (index / 4) * FULL_TURN + Math.PI / 4;
+        const x = Math.cos(angle) * 0.38;
+        const z = Math.sin(angle) * 0.38;
+        const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.025, 0.18, 6), darkMetal);
+        strut.position.set(x, -0.25, z);
+        strut.rotation.z = Math.cos(angle) * 0.25;
+        strut.rotation.x = Math.sin(angle) * 0.25;
+        group.add(strut);
+        const foot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), darkMetal);
+        foot.position.set(x * 1.08, -0.34, z * 1.08);
+        group.add(foot);
+      }
+      const shield = addUfoShield(group, 1.12);
+      group.scale.setScalar(UFO_MODEL_SCALE);
+      return { group, rimLights, rimMaterials, core, antennaTip, shield };
     }
 
     // --- Zweites UFO: kantiger Stealth-Abfangjaeger (sichtbar anders) --------
@@ -1159,6 +1332,13 @@
       const hull = new THREE.Mesh(new THREE.LatheGeometry(profile, 4), hullMaterial);
       hull.rotation.y = Math.PI / 4;
       group.add(hull);
+      addHullPanels(group, hullMaterial, 8, 0.72, 0.04, 0.22, 0.07);
+      for (const side of [1, -1]) {
+        const wingStrip = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.025, 0.035), darkMetal);
+        wingStrip.position.set(side * 0.48, 0.09, 0.12);
+        wingStrip.rotation.y = side * 0.42;
+        group.add(wingStrip);
+      }
 
       // Gepanzerte Sensor-Kuppel statt Glasdom: Blister mit rotem Sensorauge.
       const blister = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), darkMetal);
@@ -1179,6 +1359,9 @@
         fin.rotation.z = side * 0.35;
         group.add(fin);
       }
+      const centerFin = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.28, 0.36), hullMaterial);
+      centerFin.position.set(0, 0.25, -0.42);
+      group.add(centerFin);
 
       // Lichterkranz: 8 rote Lichter statt bunter Palette.
       const rimLights = new THREE.Group();
@@ -1233,6 +1416,15 @@
         engineCones.push(cone);
       }
 
+      for (const side of [1, -1]) {
+        for (const front of [1, -1]) {
+          const thruster = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.12, 8), darkMetal);
+          thruster.rotation.z = Math.PI / 2;
+          thruster.position.set(side * 0.68, -0.03, front * 0.18);
+          group.add(thruster);
+        }
+      }
+
       // Zwei Blade-Antennen statt Stabantenne.
       for (const side of [1, -1]) {
         const blade = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.22, 0.08), hullMaterial);
@@ -1241,110 +1433,120 @@
         group.add(blade);
       }
 
-      group.scale.setScalar(0.85);
-      return { group, rimLights, rimMaterials, sensorEye, engineGlows, engineCones };
+      const shield = addUfoShield(group, 1.16);
+      group.scale.setScalar(UFO_MODEL_SCALE);
+      return { group, rimLights, rimMaterials, sensorEye, engineGlows, engineCones, shield };
     }
 
     // --- Flotte und Kampfzustand ---------------------------------------------
     // UFO 1 schiesst rot, UFO 2 blau. heading/bank liegen pro Craft.
     const crafts = [
-      { index: 0, orbit: UFO_ORBIT, laserColor: 0xff2a1a, heading: 0, bank: 0, ...buildUfo() },
-      { index: 1, orbit: UFO2_ORBIT, laserColor: 0x2a6bff, heading: 0, bank: 0, ...buildUfo2() },
+      {
+        index: 0, orbit: UFO_ORBIT, laserColor: 0xff2a1a,
+        heading: 0, bank: 0, pitch: 0, roll: 0, warpCount: 0,
+        previous: new THREE.Vector3(), hasPrevious: false, warpFrom: null, messageText: "",
+        ...buildUfo(),
+      },
+      {
+        index: 1, orbit: UFO2_ORBIT, laserColor: 0x2a6bff,
+        heading: 0, bank: 0, pitch: 0, roll: 0, warpCount: 0,
+        previous: new THREE.Vector3(), hasPrevious: false, warpFrom: null, messageText: "",
+        ...buildUfo2(),
+      },
     ];
     for (const craft of crafts) {
       scene.add(craft.group);
+      craft.messageSprite = makeSprite("", { size: 34, color: "#8fd8ff", scale: 0.34 });
+      craft.messageSprite.visible = false;
+      scene.add(craft.messageSprite);
     }
-
-    const smoothstep = (edge0, edge1, x) => {
-      const u = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
-      return u * u * (3 - 2 * u);
-    };
 
     const combat = {
       active: false,
       t0: 0,
-      mid: new THREE.Vector3(),
       cooldownUntil: 0,
-      views: [null, null],
     };
     const nextFireAt = [0, 0];
 
-    // Begegnungen erkennen und den Kampf ueber die Flugpositionen legen:
-    // beide umkreisen waehrend FIGHT_DURATION den Treffpunkt gegenlaeufig,
-    // danach blenden sie zurueck auf ihre Kepler-Bahnen ("andere Wege").
     function updateCombatState(t, p1, p2) {
       const dist = Math.hypot(p1.x - p2.x, p1.y - p2.y, p1.z - p2.z);
       if (!combat.active && t >= combat.cooldownUntil && dist < ENCOUNTER_DIST) {
         combat.active = true;
         combat.t0 = t;
-        combat.mid.set((p1.x + p2.x) / 2, (p1.y + p2.y) / 2, (p1.z + p2.z) / 2);
         nextFireAt[0] = t + 0.5;
         nextFireAt[1] = t + 0.75;
       }
       if (!combat.active) {
-        combat.views[0] = null;
-        combat.views[1] = null;
         return;
       }
-      const ct = t - combat.t0;
-      if (ct >= FIGHT_DURATION) {
+      if (t - combat.t0 >= FIGHT_DURATION) {
         combat.active = false;
         combat.cooldownUntil = t + FIGHT_COOLDOWN;
-        combat.views[0] = null;
-        combat.views[1] = null;
-        return;
       }
-      const blend = smoothstep(0, 0.7, ct) * (1 - smoothstep(FIGHT_DURATION - 0.7, FIGHT_DURATION, ct));
-      for (let i = 0; i < 2; i += 1) {
-        const angle = ct * 1.9 + i * Math.PI;
-        combat.views[i] = {
-          blend,
-          x: combat.mid.x + Math.cos(angle) * 3.4,
-          y: combat.mid.y + Math.sin(ct * 2.3 + i * Math.PI) * 1.2,
-          z: combat.mid.z + Math.sin(angle) * 3.4,
-          faceX: 0,
-          faceZ: 0,
-        };
-      }
-      combat.views[0].faceX = combat.views[1].x;
-      combat.views[0].faceZ = combat.views[1].z;
-      combat.views[1].faceX = combat.views[0].x;
-      combat.views[1].faceZ = combat.views[0].z;
     }
 
-    function updateCraft(craft, t, delta, kepler) {
-      const view = combat.views[craft.index];
-      const bob = Math.sin(t * 1.3 + craft.index * 2.1) * 0.12;
+    function updateCraft(craft, t, delta, kepler, warpActive) {
+      const ahead = warpedUfoOrbitPosition(t + 0.05, craft.orbit, craft.warpCount);
+      const bob = Math.sin(t * 1.3 + craft.index * 2.1) * 0.06;
       let px = kepler.x;
       let py = kepler.y + bob;
       let pz = kepler.z;
-      let targetHeading;
-      let targetBank;
-      if (view && view.blend > 0.001) {
-        px += (view.x - px) * view.blend;
-        py += (view.y - py) * view.blend;
-        pz += (view.z - pz) * view.blend;
-        // Im Kampf die Nase auf den Gegner richten und in die Kurve legen.
-        targetHeading = Math.atan2(view.faceX - px, view.faceZ - pz);
-        targetBank = craft.index === 0 ? -0.35 : 0.35;
+      if (combat.active) {
+        const evasion = combatEvasionAt(t - combat.t0);
+        const dx = ahead.x - kepler.x;
+        const dz = ahead.z - kepler.z;
+        const length = Math.hypot(dx, dz) || 1;
+        const side = craft.index === 0 ? 1 : -1;
+        px += (dz / length) * 0.4 * evasion * side;
+        pz += (-dx / length) * 0.4 * evasion * side;
+        py += (craft.index === 0 ? 1 : -1) * 1.1 * evasion;
+      }
+      if (!craft.hasPrevious) {
+        craft.heading = Math.atan2(ahead.x - kepler.x, ahead.z - kepler.z);
+      }
+      const dx = craft.hasPrevious ? px - craft.previous.x : ahead.x - kepler.x;
+      const dy = craft.hasPrevious ? py - craft.previous.y : ahead.y - kepler.y;
+      const dz = craft.hasPrevious ? pz - craft.previous.z : ahead.z - kepler.z;
+      const horizontal = Math.hypot(dx, dz);
+      const targetHeading = horizontal > 0.000001 ? Math.atan2(dx, dz) : craft.heading;
+      const headingDelta = wrapAngle(targetHeading - craft.heading);
+      const turnRate = headingDelta / Math.max(delta, 0.001);
+      const targetBank = Math.max(-0.45, Math.min(0.45, -turnRate * 0.08));
+      const targetPitch = Math.max(-0.25, Math.min(0.25,
+        -Math.atan2(dy, Math.max(horizontal, 0.001)) * 0.35));
+      craft.heading = wrapAngle(craft.heading + headingDelta * (1 - Math.exp(-5 * delta)));
+      craft.bank += (targetBank - craft.bank) * (1 - Math.exp(-4 * delta));
+      craft.pitch += (targetPitch - craft.pitch) * (1 - Math.exp(-4 * delta));
+      const rollAngle = !combat.active && !warpActive ? ufoRollAngleAt(t, craft.index) : 0;
+      if (rollAngle > 0) {
+        craft.roll = rollAngle;
       } else {
-        const ahead = ufoOrbitPosition(t + 0.05, craft.orbit);
-        targetHeading = Math.atan2(ahead.x - kepler.x, ahead.z - kepler.z);
-        const turnRate = (targetHeading - craft.heading) / Math.max(delta, 0.001);
-        targetBank = Math.max(-0.5, Math.min(0.5, -turnRate * 0.12));
+        craft.roll = wrapAngle(craft.roll + wrapAngle(-craft.roll) * (1 - Math.exp(-8 * delta)));
       }
-      let headingDelta = targetHeading - craft.heading;
-      while (headingDelta > Math.PI) {
-        headingDelta -= FULL_TURN;
-      }
-      while (headingDelta < -Math.PI) {
-        headingDelta += FULL_TURN;
-      }
-      craft.heading += headingDelta * (1 - Math.exp(-4 * delta));
-      craft.bank += (targetBank - craft.bank) * (1 - Math.exp(-3 * delta));
       craft.group.position.set(px, py, pz);
       craft.group.rotation.order = "YXZ";
-      craft.group.rotation.set(Math.sin(t * 0.9 + craft.index * 1.7) * 0.05, craft.heading, craft.bank);
+      craft.group.rotation.set(craft.pitch, craft.heading, craft.bank + craft.roll);
+      craft.previous.set(px, py, pz);
+      craft.hasPrevious = true;
+
+      const message = !combat.active && !warpActive ? ufoMessageAt(t, craft.index) : null;
+      if (message) {
+        if (craft.messageText !== message.text) {
+          const previousMap = craft.messageSprite.material.map;
+          craft.messageSprite.material.map = makeTextTexture(message.text, { size: 34, color: "#8fd8ff" });
+          craft.messageSprite.material.needsUpdate = true;
+          if (previousMap) {
+            previousMap.dispose();
+          }
+          craft.messageText = message.text;
+        }
+        craft.messageSprite.position.set(px, py + 1.05, pz);
+        craft.messageSprite.material.opacity = smoothstep(0, 0.12, message.progress)
+          * (1 - smoothstep(0.82, 1, message.progress));
+        craft.messageSprite.visible = true;
+      } else {
+        craft.messageSprite.visible = false;
+      }
 
       // Lichterkranz: im Kampf schneller drehen und blitzen.
       const blinkRate = combat.active ? 7.5 : 2.4;
@@ -1533,6 +1735,28 @@
       }
     }
 
+    function updateWarpJumps(t) {
+      const states = crafts.map((craft) => warpStateAt(t, craft.index));
+      for (const craft of crafts) {
+        const state = states[craft.index];
+        if (state.count === craft.warpCount) {
+          continue;
+        }
+        craft.warpFrom = craft.group.position.clone();
+        craft.warpCount = state.count;
+        craft.hasPrevious = false;
+        if (combat.active) {
+          combat.active = false;
+          combat.cooldownUntil = t + 4;
+        }
+        for (const bolt of bolts) {
+          bolt.active = false;
+          bolt.group.visible = false;
+        }
+      }
+      return states;
+    }
+
     // Scrollrad-Zoom: Faktor auf den Kamera-Abstand (1 = Standard-Schwenk).
     // Scrollen nach oben (deltaY < 0) holt die Kamera heran, nach unten
     // schiebt sie weg. Der Nebel wird mit dem Faktor mitgezogen, sonst
@@ -1610,11 +1834,20 @@
       earthMesh.rotation.y = elapsed * 0.06;
 
       // Zwei UFOs auf gegenlaeufigen Kepler-Bahnen; bei Begegnung Luftkampf.
-      const ufoPos1 = ufoOrbitPosition(elapsed, UFO_ORBIT);
-      const ufoPos2 = ufoOrbitPosition(elapsed, UFO2_ORBIT);
-      updateCombatState(elapsed, ufoPos1, ufoPos2);
-      updateCraft(crafts[0], elapsed, delta, ufoPos1);
-      updateCraft(crafts[1], elapsed, delta, ufoPos2);
+      const warpStates = updateWarpJumps(elapsed);
+      const ufoPositions = crafts.map((craft) => warpedUfoOrbitPosition(
+        elapsed, craft.orbit, craft.warpCount,
+      ));
+      updateCombatState(elapsed, ufoPositions[0], ufoPositions[1]);
+      for (const craft of crafts) {
+        updateCraft(craft, elapsed, delta, ufoPositions[craft.index], warpStates[craft.index].active);
+        if (craft.warpFrom) {
+          spawnRing(craft.warpFrom, 0x66ccff, elapsed);
+          spawnRing(craft.group.position, 0x66ccff, elapsed);
+          spawnFlash(craft.group.position, 0x66ccff, elapsed, 0.4, 2.4, 0.65);
+          craft.warpFrom = null;
+        }
+      }
       updateLasers(elapsed);
 
       for (const marker of boundaryPulses) {
@@ -1669,6 +1902,9 @@
           activeBolts: bolts.filter((bolt) => bolt.active).length,
           boltColors: bolts.filter((bolt) => bolt.active).map((bolt) => bolt.color.getHexString()),
           activeRings: rings.filter((ring) => ring.active).length,
+          warpCounts: crafts.map((craft) => craft.warpCount),
+          warped: crafts.map((craft) => craft.warpCount % 2 === 1),
+          messages: crafts.filter((craft) => craft.messageSprite.visible).map((craft) => craft.messageText),
         },
       };
     }
@@ -1680,8 +1916,22 @@
     createOrbits,
     solveKepler,
     ufoOrbitPosition,
+    warpedUfoOrbitPosition,
+    warpStateAt,
+    combatEvasionAt,
+    wrapAngle,
+    ufoRollAngleAt,
+    ufoMessageAt,
     UFO_ORBIT,
     UFO2_ORBIT,
+    UFO_MODEL_SCALE,
+    WARP_FIRST_SECONDS,
+    WARP_INTERVAL_SECONDS,
+    WARP_EFFECT_SECONDS,
+    ROLL_FIRST_SECONDS,
+    ROLL_INTERVAL_SECONDS,
+    ROLL_DURATION_SECONDS,
+    UFO_MESSAGES,
     ENCOUNTER_DIST,
     FIGHT_DURATION,
     longitudeToAngle,

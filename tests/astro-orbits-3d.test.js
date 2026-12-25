@@ -181,3 +181,148 @@ test("Kampf-Konstanten sind sinnvoll gesetzt", () => {
   assert.ok(AstroOrbits3D.ENCOUNTER_DIST > 2 && AstroOrbits3D.ENCOUNTER_DIST < 12, "Begegnungsabstand sinnvoll");
   assert.ok(AstroOrbits3D.FIGHT_DURATION >= 3 && AstroOrbits3D.FIGHT_DURATION <= 10, "Kampf dauert ein paar Sekunden");
 });
+
+test("wrapAngle nutzt die kurze Richtung und combatEvasionAt blendet weiche Ausweichbewegungen", () => {
+  assert.ok(Math.abs(AstroOrbits3D.wrapAngle(3.1 - (-3.1)) - -0.08318530717958694) < 1e-12);
+  assert.equal(AstroOrbits3D.wrapAngle(0), 0);
+  for (const angle of [-20, -Math.PI, -1, 1, Math.PI, 20]) {
+    const wrapped = AstroOrbits3D.wrapAngle(angle);
+    assert.ok(wrapped >= -Math.PI && wrapped <= Math.PI);
+  }
+  const duration = AstroOrbits3D.FIGHT_DURATION;
+  for (const time of [-1, 0, duration, duration + 1, NaN, Infinity]) {
+    assert.equal(AstroOrbits3D.combatEvasionAt(time), 0);
+  }
+  assert.equal(AstroOrbits3D.combatEvasionAt(0.8), 1);
+  assert.equal(AstroOrbits3D.combatEvasionAt(duration / 2), 1);
+  assert.ok(AstroOrbits3D.combatEvasionAt(0.001) < 0.00001);
+  assert.ok(AstroOrbits3D.combatEvasionAt(duration - 0.001) < 0.00001);
+  assert.equal(AstroOrbits3D.combatEvasionAt(1, NaN), 0);
+});
+
+test("Warp-Sprünge wechseln deterministisch die Orbitseite und kehren beim nächsten Sprung zurück", () => {
+  assert.equal(AstroOrbits3D.WARP_FIRST_SECONDS, 36);
+  assert.equal(AstroOrbits3D.WARP_INTERVAL_SECONDS, 43);
+  assert.deepEqual(AstroOrbits3D.warpStateAt(35.99, 0), {
+    active: false, count: 0, phase: 0, warped: false,
+  });
+  assert.deepEqual(AstroOrbits3D.warpStateAt(36, 0), {
+    active: true, count: 1, phase: 0, warped: true,
+  });
+  assert.equal(AstroOrbits3D.warpStateAt(36.5, 0).active, true);
+  assert.equal(AstroOrbits3D.warpStateAt(36.9, 0).active, false);
+  assert.equal(AstroOrbits3D.warpStateAt(79, 0).count, 2);
+  assert.equal(AstroOrbits3D.warpStateAt(79, 0).warped, false);
+  assert.equal(AstroOrbits3D.warpStateAt(53, 1).count, 1);
+  assert.equal(AstroOrbits3D.warpStateAt(100, 1).count, 2);
+  assert.equal(AstroOrbits3D.warpStateAt(NaN, 0).count, 0);
+  for (const time of [0, 24.4, 71.5]) {
+    const normal = AstroOrbits3D.ufoOrbitPosition(time);
+    const once = AstroOrbits3D.warpedUfoOrbitPosition(time, AstroOrbits3D.UFO_ORBIT, 1);
+    const twice = AstroOrbits3D.warpedUfoOrbitPosition(time, AstroOrbits3D.UFO_ORBIT, 2);
+    const threeTimes = AstroOrbits3D.warpedUfoOrbitPosition(time, AstroOrbits3D.UFO_ORBIT, 3);
+    const distance = Math.hypot(normal.x - once.x, normal.y - once.y, normal.z - once.z);
+    assert.ok(distance > 10, `Warp bei t=${time} auf die andere Orbitseite`);
+    assert.ok(Math.hypot(normal.x - twice.x, normal.y - twice.y, normal.z - twice.z) < 1e-9);
+    assert.ok(Math.hypot(once.x - threeTimes.x, once.y - threeTimes.y, once.z - threeTimes.z) < 1e-9);
+  }
+});
+
+test("Fassrollen und Funksprüche haben ruhige, deterministische Zeitfenster", () => {
+  assert.equal(AstroOrbits3D.ufoRollAngleAt(21.99, 0), 0);
+  assert.equal(AstroOrbits3D.ufoRollAngleAt(22, 0), 0);
+  assert.ok(Math.abs(AstroOrbits3D.ufoRollAngleAt(22.8, 0) - Math.PI) < 1e-12);
+  assert.equal(AstroOrbits3D.ufoRollAngleAt(23.6, 0), 0);
+  assert.ok(Math.abs(AstroOrbits3D.ufoRollAngleAt(35.8, 1) - Math.PI) < 1e-12);
+  let previous = 0;
+  for (let step = 0; step < 16; step += 1) {
+    const angle = AstroOrbits3D.ufoRollAngleAt(22 + step * 0.1, 0);
+    assert.ok(angle >= previous, "Rolle läuft ohne Richtungswechsel durch");
+    previous = angle;
+  }
+  assert.equal(AstroOrbits3D.ufoMessageAt(11.99, 0), null);
+  assert.deepEqual(AstroOrbits3D.ufoMessageAt(12, 0), {
+    text: "HALLO, ERDE!", cycle: 0, progress: 0,
+  });
+  assert.equal(AstroOrbits3D.ufoMessageAt(13, 0).text, "HALLO, ERDE!");
+  assert.equal(AstroOrbits3D.ufoMessageAt(15.21, 0), null);
+  assert.equal(AstroOrbits3D.ufoMessageAt(39, 0).text, "HABT IHR WLAN?");
+  assert.equal(AstroOrbits3D.ufoMessageAt(21, 1).text, "NICHT FÜTTERN!");
+  assert.equal(AstroOrbits3D.ufoMessageAt(NaN, 0), null);
+});
+
+test("Erste Kampfbegegnung bleibt kollisionsfrei und ohne Geschwindigkeitssprünge", () => {
+  const start = 24.4;
+  const stepSize = 0.05;
+  const orbits = [AstroOrbits3D.UFO_ORBIT, AstroOrbits3D.UFO2_ORBIT];
+  let minimumDistance = Infinity;
+  let maximumSpeed = 0;
+  let previous = null;
+  for (let step = 0; step <= 110; step += 1) {
+    const time = start + step * stepSize;
+    const evasion = AstroOrbits3D.combatEvasionAt(time - start);
+    const positions = orbits.map((orbit, index) => {
+      const point = AstroOrbits3D.ufoOrbitPosition(time, orbit);
+      const ahead = AstroOrbits3D.ufoOrbitPosition(time + 0.05, orbit);
+      const dx = ahead.x - point.x;
+      const dz = ahead.z - point.z;
+      const length = Math.hypot(dx, dz) || 1;
+      const side = index === 0 ? 1 : -1;
+      return {
+        x: point.x + (dz / length) * 0.4 * evasion * side,
+        y: point.y + Math.sin(time * 1.3 + index * 2.1) * 0.06 + (index === 0 ? 1 : -1) * 1.1 * evasion,
+        z: point.z + (-dx / length) * 0.4 * evasion * side,
+      };
+    });
+    const distance = Math.hypot(
+      positions[0].x - positions[1].x,
+      positions[0].y - positions[1].y,
+      positions[0].z - positions[1].z,
+    );
+    minimumDistance = Math.min(minimumDistance, distance);
+    if (previous) {
+      for (let index = 0; index < 2; index += 1) {
+        const speed = Math.hypot(
+          positions[index].x - previous[index].x,
+          positions[index].y - previous[index].y,
+          positions[index].z - previous[index].z,
+        ) / stepSize;
+        maximumSpeed = Math.max(maximumSpeed, speed);
+      }
+    }
+    previous = positions;
+  }
+  assert.ok(minimumDistance > 1.8, `Mindestabstand ${minimumDistance}`);
+  assert.ok(maximumSpeed < 4.2, `Maximale Bahngeschwindigkeit ${maximumSpeed}`);
+});
+
+test("UFO-Modelle sind kleiner/detailliert und Schilde bleiben konstant blau", () => {
+  const fs = require("node:fs");
+  const source = fs.readFileSync(require.resolve("../astro-orbits-3d.js"), "utf8");
+  assert.equal(AstroOrbits3D.UFO_MODEL_SCALE, 0.72);
+  assert.match(source, /addHullPanels/);
+  assert.match(source, /const pilot =/);
+  assert.match(source, /const centerFin =/);
+  assert.match(source, /const thruster =/);
+  assert.match(source, /group\.scale\.setScalar\(UFO_MODEL_SCALE\)/);
+  const shieldStart = source.indexOf("function addUfoShield");
+  const shieldEnd = source.indexOf("function addHullPanels", shieldStart);
+  const shieldSource = source.slice(shieldStart, shieldEnd);
+  assert.match(shieldSource, /color: 0x66aaff/);
+  assert.match(shieldSource, /opacity: 0\.1/);
+  assert.doesNotMatch(shieldSource, /Math\.sin|pulse|emissiveIntensity|opacity\s*=/);
+});
+
+test("Kampf folgt der Flugrichtung; Warp und Gimmicks sind in den Render-Loop verdrahtet", () => {
+  const fs = require("node:fs");
+  const source = fs.readFileSync(require.resolve("../astro-orbits-3d.js"), "utf8");
+  assert.doesNotMatch(source, /combat\.mid|combat\.views|faceX|ct \* 1\.9/);
+  assert.match(source, /px - craft\.previous\.x/);
+  assert.match(source, /wrapAngle\(targetHeading - craft\.heading\)/);
+  assert.match(source, /combatEvasionAt\(t - combat\.t0\)/);
+  assert.match(source, /1\.1 \* evasion/);
+  assert.match(source, /updateWarpJumps\(elapsed\)/);
+  assert.match(source, /spawnRing\(craft\.warpFrom/);
+  assert.match(source, /ufoRollAngleAt\(t, craft\.index\)/);
+  assert.match(source, /ufoMessageAt\(t, craft\.index\)/);
+});
