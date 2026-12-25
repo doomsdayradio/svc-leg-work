@@ -125,7 +125,7 @@ test("Motoradschweine-Display: kein Vollbild-Flackern und dezente Pixelfehler", 
   assert.match(source, /boardTexture\.generateMipmaps = false/);
   assert.match(source, /boardTexture\.minFilter = THREE\.LinearFilter/);
   assert.match(source, /boardScreen\.renderOrder = 2/);
-  assert.match(source, /drawScreenFX\(ctx, time, snapshot\);\n      if \(connectionLost\)/);
+  assert.match(source, /drawScreenFX\(ctx, time, snapshot\);\r?\n      if \(connectionLost\)/);
   const fxStart = source.indexOf("function drawScreenFX");
   const fxEnd = source.indexOf("function drawConnectionLost", fxStart);
   const fxSource = source.slice(fxStart, fxEnd);
