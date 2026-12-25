@@ -3600,7 +3600,7 @@ test("Astro: Aspektmuster und Planetare Stunden oben, Tabellen standardmaessig e
   }
 });
 
-test("SLOT-BOT-Layout: Ergebnisse links groß, Bot rechts mit Aktionslog", () => {
+test("SLOT-BOT-Layout: Ergebnisse links kompakt, Bot rechts mit Aktionslog", () => {
   const html = fs.readFileSync(require.resolve("../index.html"), "utf8");
   const css = fs.readFileSync(require.resolve("../slotmachine.css"), "utf8");
   const view = fs.readFileSync(require.resolve("../slotmachine-view.js"), "utf8");
@@ -3618,10 +3618,12 @@ test("SLOT-BOT-Layout: Ergebnisse links groß, Bot rechts mit Aktionslog", () =>
   assert.match(html, /id="slot-bot-log"/);
   assert.match(html, /id="slot-reels"/);
 
-  // CSS: Grid mit drei Spalten, große Walzen, Log-Styles, höhere 3D-Bühne.
+  // CSS: Grid mit drei Spalten, kompakte Walzen, Log-Styles, höhere 3D-Bühne.
   assert.match(css, /\.slot-wiring\s*\{[^}]*display: grid;/);
   assert.match(css, /grid-template-columns: minmax\(200px, 0\.7fr\) minmax\(0, 2\.7fr\) minmax\(250px, 0\.85fr\)/);
-  assert.match(css, /\.slot-results-col \.slot-reel-number\s*\{[^}]*font-size: 54px;/);
+  assert.match(css, /\.slot-results-col #slot-reels\s*\{[^}]*gap: 8px;[^}]*margin: 0 0 8px;/);
+  assert.match(css, /\.slot-results-col \.slot-reel-number\s*\{[^}]*font-size: 32px;/);
+  assert.match(css, /\.slot-results-col \.slot-reel-symbol\s*\{[^}]*font-size: 20px;[^}]*min-height: 24px;/);
   assert.match(css, /#slot-bot-log\s*\{/);
   assert.match(css, /\.slotmachine-panel\.has-3d #slot-stage\s*\{[^}]*width: 100%;[^}]*aspect-ratio: 16 \/ 9;/);
 
