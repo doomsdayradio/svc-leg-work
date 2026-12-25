@@ -67,6 +67,44 @@ test("createStadium liefert ohne THREE/DOM einen No-op-Stub", () => {
   assert.equal(stub2.enabled, false);
 });
 
+test("Connection Lost erscheint kurz, deterministisch und nur alle paar Minuten", () => {
+  const first = Race3D.CONNECTION_LOST_FIRST_SECONDS;
+  const interval = Race3D.CONNECTION_LOST_INTERVAL_SECONDS;
+  const duration = Race3D.CONNECTION_LOST_DURATION_SECONDS;
+  assert.equal(first, 90);
+  assert.equal(interval, 150);
+  assert.equal(duration, 2.5);
+  assert.equal(Race3D.BOARD_REFRESH_HZ, 4);
+  assert.equal(Race3D.CONNECTION_LOST_REFRESH_HZ, 8);
+  for (const invalid of [NaN, Infinity, -Infinity, -1]) {
+    assert.equal(Race3D.connectionLostAt(invalid), false);
+  }
+  for (let cycle = 0; cycle < 4; cycle += 1) {
+    const start = first + cycle * interval;
+    assert.equal(Race3D.connectionLostAt(start - 0.001), false);
+    assert.equal(Race3D.connectionLostAt(start), true);
+    assert.equal(Race3D.connectionLostAt(start + duration - 0.001), true);
+    assert.equal(Race3D.connectionLostAt(start + duration), false);
+    assert.equal(Race3D.connectionLostAt(start + interval - 0.001), false);
+  }
+});
+
+test("Motoradschweine-Display: kein Vollbild-Flackern und dezente Pixelfehler", () => {
+  const fs = require("node:fs");
+  const source = fs.readFileSync(require.resolve("../race-3d.js"), "utf8");
+  assert.doesNotMatch(source, /elapsed\s*\*\s*31/);
+  assert.doesNotMatch(source, /boardScreen\.material\.color\.setScalar/);
+  assert.doesNotMatch(source, /Math\.floor\(\(animTime \|\| 0\) \* 20\)/);
+  assert.match(source, /time - lastBoardDrawAt < 1 \/ refreshHz/);
+  assert.match(source, /boardScreen\.position\.set\(0, 0, 0\.24\)/);
+  assert.match(source, /polygonOffsetFactor: -2/);
+  assert.match(source, /Math\.sin\(t \* 0\.37\) > 0\.985/);
+  assert.match(source, /Math\.round\(Math\.sin\(t \* 2\.3\) \* 3\)/);
+  assert.match(source, /drawConnectionLost\(ctx, time\)/);
+  assert.match(source, /"Connection Lost"/);
+  assert.doesNotMatch(source, /Math\.sin\(time \* 3\.2\) > 0/);
+});
+
 test("Rennschweine: Charakter-Details und Animation sind verdrahtet", () => {
   const fs = require("node:fs");
   const source = fs.readFileSync(require.resolve("../race-3d.js"), "utf8");
