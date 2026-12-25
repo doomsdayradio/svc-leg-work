@@ -388,13 +388,6 @@
       if (!snapshot) {
         return;
       }
-      // Waerend des Falls kein Counter — der fallende Coin ist die Anzeige.
-      // Erst nach der Landung zaehlt die Tafel bis zum naechsten Coin.
-      if (snapshot.activeCoin) {
-        countdownPlane.visible = false;
-        countdownSig = null;
-        return;
-      }
       countdownPlane.visible = true;
       const nextIn = snapshot.nextCoinIn;
       const main = nextIn === null ? "–" : String(Math.ceil(nextIn));

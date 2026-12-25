@@ -282,10 +282,8 @@
     function render(snapshot) {
       // Bei aktiver 3D-Ansicht zeigt die Szene den Countdown gross hinter
       // den Naegeln selbst — das DOM-Overlay bleibt nur als Fallback.
-      // Waehrend ein Coin faellt ist der Counter in beiden Varianten aus,
-      // sichtbar ist nur der Countdown bis zum naechsten Coin.
       if (elements.countdown) {
-        elements.countdown.hidden = use3D || Boolean(snapshot.activeCoin);
+        elements.countdown.hidden = use3D;
       }
       if (elements.total) {
         elements.total.textContent = String(snapshot.total);
@@ -313,8 +311,6 @@
           : `${Math.ceil(snapshot.nextCoinIn)} s`;
       }
       if (elements.countdownValue && elements.countdownLabel) {
-        // Nur Countdown bis zum naechsten Coin — waehrend des Falls ist die
-        // Anzeige ausgeblendet (siehe elements.countdown.hidden oben).
         const nextIn = snapshot.nextCoinIn;
         const interval = (KillCoinGame && KillCoinGame.COIN_INTERVAL) || 30;
         elements.countdownLabel.textContent = "Nächster Coin";

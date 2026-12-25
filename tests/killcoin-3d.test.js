@@ -37,6 +37,15 @@ test("exportierte Konstanten sind plausibel", () => {
   assert.ok(KillCoin3D.BOARD_TOP_Y > 0);
 });
 
+test("Nagelbrett: 3D-Countdown wird während des Falls nicht ausgeblendet", () => {
+  const fs = require("node:fs");
+  const source = fs.readFileSync(require.resolve("../killcoin-3d.js"), "utf8");
+  const updateCountdown = source.match(/function updateCountdown\(now\) \{[\s\S]*?\n    \}/);
+  assert.ok(updateCountdown);
+  assert.doesNotMatch(updateCountdown[0], /activeCoin|visible = false/);
+  assert.match(updateCountdown[0], /countdownPlane\.visible = true/);
+});
+
 test("Nagelbrett: Perspektive per Ziehen drehbar (reine Sicht)", () => {
   const fs = require("node:fs");
   const source = fs.readFileSync(require.resolve("../killcoin-3d.js"), "utf8");

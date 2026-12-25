@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const KillCoinGame = require("../killcoin.js");
+const KillCoinView = require("../killcoin-view.js");
 
 // Zufall mit vorgegebener Wertefolge (danach wird der letzte Wert wiederholt).
 function seqRandom(values) {
@@ -298,6 +299,29 @@ test("getSnapshot: fallender Coin mit Progress und Countdown", () => {
   assert.equal(snapshot.activeCoin.side, "left");
   assert.equal(snapshot.activeCoin.waypoints.length, KillCoinGame.ROWS + 3);
   assert.equal(snapshot.nextCoinIn, KillCoinGame.COIN_INTERVAL - 3);
+});
+
+test("View: Countdown bleibt während des Coin-Falls sichtbar", () => {
+  const nodes = {
+    "#killcoin-stage": {},
+    "#killcoin-countdown": { hidden: true },
+    "#killcoin-countdown-label": { textContent: "" },
+    "#killcoin-countdown-value": { textContent: "" },
+    "#killcoin-countdown-fill": { style: {} },
+  };
+  const document = { querySelector: (selector) => nodes[selector] || null };
+  const view = KillCoinView.createKillCoinView({ document });
+  const state = KillCoinGame.createKillCoinGame(() => 0.1);
+  KillCoinGame.tick(state, 1000);
+
+  view.render(KillCoinGame.getSnapshot(state, 1003));
+  assert.equal(nodes["#killcoin-countdown"].hidden, false);
+  assert.equal(nodes["#killcoin-countdown-value"].textContent, "27 s");
+
+  KillCoinGame.tick(state, 1006);
+  view.render(KillCoinGame.getSnapshot(state, 1006));
+  assert.equal(nodes["#killcoin-countdown"].hidden, false);
+  assert.equal(nodes["#killcoin-countdown-value"].textContent, "24 s");
 });
 
 test("getSnapshot: nach Landung zaehlen Anteile und Historie", () => {
