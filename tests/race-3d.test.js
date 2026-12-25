@@ -89,6 +89,25 @@ test("Connection Lost erscheint kurz, deterministisch und nur alle paar Minuten"
   }
 });
 
+test("Displayfehler bleiben deterministisch auf kleine lokale Bereiche begrenzt", () => {
+  assert.equal(Race3D.displayGlitchAt(0), null);
+  assert.equal(Race3D.displayGlitchAt(NaN), null);
+  const glitch = Race3D.displayGlitchAt(4.25);
+  assert.ok(glitch, "bei t=4.25 ist ein lokaler Glitch aktiv");
+  assert.deepEqual(Race3D.displayGlitchAt(4.25), glitch);
+  assert.equal(glitch.width, 180);
+  assert.equal(glitch.height, 6);
+  assert.ok(glitch.x >= 0 && glitch.x + glitch.width <= 1024);
+  assert.ok(glitch.y >= 0 && glitch.y + glitch.height <= 340);
+  assert.ok(Math.abs(glitch.shift) <= 3);
+  assert.ok(glitch.width * glitch.height < 1024 * 340 * 0.01);
+  const panel = Race3D.CONNECTION_LOST_PANEL;
+  assert.deepEqual(panel, { x: 332, y: 112, width: 360, height: 116 });
+  assert.ok(panel.x > 0 && panel.y > 0);
+  assert.ok(panel.x + panel.width < 1024 && panel.y + panel.height < 340);
+  assert.ok(panel.width * panel.height < 1024 * 340 * 0.13);
+});
+
 test("Motoradschweine-Display: kein Vollbild-Flackern und dezente Pixelfehler", () => {
   const fs = require("node:fs");
   const source = fs.readFileSync(require.resolve("../race-3d.js"), "utf8");
@@ -98,11 +117,24 @@ test("Motoradschweine-Display: kein Vollbild-Flackern und dezente Pixelfehler", 
   assert.match(source, /time - lastBoardDrawAt < 1 \/ refreshHz/);
   assert.match(source, /boardScreen\.position\.set\(0, 0, 0\.24\)/);
   assert.match(source, /polygonOffsetFactor: -2/);
-  assert.match(source, /Math\.sin\(t \* 0\.37\) > 0\.985/);
-  assert.match(source, /Math\.round\(Math\.sin\(t \* 2\.3\) \* 3\)/);
+  assert.match(source, /displayGlitchAt\(t\)/);
   assert.match(source, /drawConnectionLost\(ctx, time\)/);
   assert.match(source, /"Connection Lost"/);
   assert.doesNotMatch(source, /Math\.sin\(time \* 3\.2\) > 0/);
+  assert.doesNotMatch(source, /borderPulse/);
+  assert.match(source, /boardTexture\.generateMipmaps = false/);
+  assert.match(source, /boardTexture\.minFilter = THREE\.LinearFilter/);
+  assert.match(source, /boardScreen\.renderOrder = 2/);
+  assert.match(source, /drawScreenFX\(ctx, time, snapshot\);\n      if \(connectionLost\)/);
+  const fxStart = source.indexOf("function drawScreenFX");
+  const fxEnd = source.indexOf("function drawConnectionLost", fxStart);
+  const fxSource = source.slice(fxStart, fxEnd);
+  assert.doesNotMatch(fxSource, /sweep|createLinearGradient|fillRect\(0, y, 1024/);
+  const errorStart = source.indexOf("function drawConnectionLost");
+  const errorEnd = source.indexOf("function drawBoard", errorStart);
+  const errorSource = source.slice(errorStart, errorEnd);
+  assert.doesNotMatch(errorSource, /fillRect\(0, 0, 1024, 340\)|strokeRect\(8, 8/);
+  assert.match(errorSource, /ctx\.rect\(x, y, width, height\)/);
 });
 
 test("Rennschweine: Charakter-Details und Animation sind verdrahtet", () => {
