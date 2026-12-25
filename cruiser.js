@@ -1,9 +1,9 @@
 /*
  * cruiser.js — Chaos Cruiser: Echtzeit-Wasteland "Doomsday Radio".
  *
- * Drei Autos fahren in Echtzeit durch ein Wasteland, sammeln mit
- * Sensoren Zufallsdaten und muessen sie innerhalb eines Zeitlimits
- * zur Basis "Doomsday Radio" zurueckbringen. Das Wetter stoert
+ * Drei Autos fahren in Echtzeit durch ein Wasteland, sammeln an
+ * selbst gewählten Stopps mit Sensoren Zufallsdaten und muessen sie
+ * innerhalb eines Zeitlimits zur Basis "Doomsday Radio" zurueckbringen. Das Wetter stoert
  * (Sandsturm, Säureregen, Nebel, Strahlensturm), Drohnen schiessen
  * mit Laser-Staffeln auf Ziele — auch auf Autos. Kaputte Autos werden
  * von einer Reparatur-Drohne abgeschleppt, zerstoerte Autos werden
@@ -154,7 +154,28 @@
   const ONCOMING_SLOW_MUL = 0.6; // Entgegenkommende Autos werden langsamer
   const DEPTH_VALUE_PER_HOP = 0.1;
   const EVENT_LIMIT = 60; // Log-Tab zeigt die volle Historie (war 14).
-  const SAMPLE_EVENT_INTERVAL = 3;
+  const SAMPLE_EVENT_INTERVAL = 1;
+  const SAMPLE_STOP_DURATION = 2.5;
+  const SAMPLE_COOLDOWN = 4;
+  const SAMPLE_MIN_RATE = 1.8;
+  const SAMPLE_MIN_VALUE = 6;
+  const SAMPLE_MIN_SCORE = 6;
+  const SAMPLE_TRAFFIC_RADIUS = CAR_FOLLOW_DISTANCE + 1.2;
+  const SAMPLE_TRAFFIC_LOOKAHEAD = 1;
+  const SAMPLE_LASER_RADIUS = LASER_RADIUS + 2;
+  const SAMPLE_REASON_LABELS = Object.freeze({
+    returning: "Rückfahrt",
+    "cargo-full": "Laderaum voll",
+    cooldown: "Sammelpause",
+    deadline: "Deadline",
+    traffic: "Verkehr",
+    laser: "Lasergefahr",
+    damage: "Schaden",
+    weather: "Wetterrisiko",
+    "low-yield": "geringer Ertrag",
+    "not-worthwhile": "Abwägung",
+    complete: "Ladevorgang abgeschlossen",
+  });
 
   function repairDurationForRng(rng) {
     return REPAIR_MIN_SECONDS + rng() * (REPAIR_MAX_SECONDS - REPAIR_MIN_SECONDS);
@@ -525,6 +546,13 @@
       repairDuration: REPAIR_TIME,
       respawnTimer: 0,
       sampling: false,
+      sampleElapsed: 0,
+      sampleDuration: 0,
+      sampleProgress: 0,
+      sampleCollected: 0,
+      sampleCooldownUntil: 0,
+      sampleNode: null,
+      sampleRate: 0,
       waiting: false,
       trafficWaiting: false,
       trafficBlockerId: null,
@@ -559,6 +587,16 @@
     };
   }
 
+  function clearSampling(car) {
+    car.sampling = false;
+    car.sampleElapsed = 0;
+    car.sampleDuration = 0;
+    car.sampleProgress = 0;
+    car.sampleCollected = 0;
+    car.sampleNode = null;
+    car.sampleRate = 0;
+  }
+
   // --- Sensoren ---------------------------------------------------------
 
   // Datenfaktor eines Sensors am aktuellen Zielknoten (0..1).
@@ -586,6 +624,20 @@
   function currentTerrain(car) {
     const edge = findEdge(car.from, car.to);
     return edge ? edge.terrain : "road";
+  }
+
+  function sampleYield(state, car, nodeId = car.to, terrain = currentTerrain(car)) {
+    const weather = findWeather(state.weather.type);
+    let rate = 0;
+    for (const sensorId of car.sensors) {
+      const sensor = findSensor(sensorId);
+      if (!sensor) {
+        continue;
+      }
+      rate += sensor.rate * sensorFactor(sensorId, nodeId, terrain) * (weather.yieldMul[sensorId] || 1);
+    }
+    const valueFactor = 1 + DEPTH_VALUE_PER_HOP * hopsToBase(nodeId);
+    return { rate, valueRate: rate * valueFactor, valueFactor };
   }
 
   // --- Wetter -----------------------------------------------------------
@@ -637,7 +689,7 @@
       && (other.status === STATUS.BROKEN || other.status === STATUS.DESTROYED));
     if (workshopBusy) {
       car.damage = RETURN_DAMAGE;
-      car.sampling = false;
+      clearSampling(car);
       const returnReason = "Werkstatt besetzt — schadensbegrenzte Rückkehr";
       if (car.status === STATUS.OUT) {
         becomeReturning(state, car, returnReason);
@@ -650,14 +702,14 @@
       car.respawnTimer = RESPAWN_TIME;
       car.cargo = 0;
       car.cargoValue = 0;
-      car.sampling = false;
+      clearSampling(car);
       logEvent(state, "loss", `${car.name} wurde vom Drohnen-Laser zerstört. Neuer Wagen in ${RESPAWN_TIME} s.`);
       emit(state, { kind: "loss", carId: car.id, carName: car.name, reason: "Drohnen-Laser" });
     } else {
       car.status = STATUS.BROKEN;
       car.repairDuration = repairDurationForRng(rng);
       car.repairTimer = car.repairDuration;
-      car.sampling = false;
+      clearSampling(car);
       logEvent(state, "broken", `${car.name} ist kaputt (${reason}) — Reparatur in ${Math.ceil(car.repairDuration)} s.`);
       emit(state, {
         kind: "broken",
@@ -747,7 +799,7 @@
   // noch nicht aneinander vorbei). Treffpunkt = Mitte in First-Richtung.
   function findOncomingEncounter(state) {
     const moving = state.cars.filter((car) => (car.status === STATUS.OUT || car.status === STATUS.RETURNING)
-      && !car.waiting && findNode(car.from) && findNode(car.to) && car.from !== car.to);
+      && !car.waiting && !car.sampling && findNode(car.from) && findNode(car.to) && car.from !== car.to);
     for (let i = 0; i < moving.length; i += 1) {
       for (let j = i + 1; j < moving.length; j += 1) {
         const first = moving[i];
@@ -775,12 +827,12 @@
 
   // Fahrt das Auto gerade jemandem entgegen? (dann wird es langsamer)
   function hasOncomingPartner(state, car) {
-    if ((car.status !== STATUS.OUT && car.status !== STATUS.RETURNING) || car.waiting) {
+    if ((car.status !== STATUS.OUT && car.status !== STATUS.RETURNING) || car.waiting || car.sampling) {
       return false;
     }
     return state.cars.some((other) => other !== car
       && (other.status === STATUS.OUT || other.status === STATUS.RETURNING)
-      && !other.waiting
+      && !other.waiting && !other.sampling
       && other.from === car.to
       && other.to === car.from
       && car.progress + other.progress < 1);
@@ -824,6 +876,7 @@
   }
 
   function startLeg(car, toNode) {
+    clearSampling(car);
     car.from = car.to;
     car.to = toNode;
     car.progress = 0;
@@ -921,11 +974,19 @@
   }
 
   function arriveAtNode(state, car, rng) {
-    car.progress = 0;
+    const point = carPointOnEdge(car, car.from, car.to, 1);
+    car.x = point.x;
+    car.z = point.z;
+    car.heading = point.heading;
     if (car.to === "base" && (car.status === STATUS.OUT || car.status === STATUS.RETURNING)) {
+      car.progress = 0;
       dumpCargo(state, car);
       return;
     }
+    if (startSamplingIfUseful(state, car)) {
+      return;
+    }
+    car.progress = 0;
     if (!tryStartNextLeg(state, car, rng) && !car.waitLogged) {
       car.waitLogged = true;
       const nodeName = (findNode(car.to) || {}).name || car.to;
@@ -957,7 +1018,7 @@
     car.serviceTimer = state.cars.some((other) => other !== car
       && (other.status === STATUS.OUT || other.status === STATUS.RETURNING)) ? SERVICE_TIME : 0.5;
     car.target = "base";
-    car.sampling = false;
+    clearSampling(car);
     car.waiting = false;
     car.trafficWaiting = false;
     car.trafficBlockerId = null;
@@ -1042,8 +1103,225 @@
     }
     car.status = STATUS.RETURNING;
     car.target = "base";
+    clearSampling(car);
     logEvent(state, "return", `${car.name} kehrt zu Doomsday Radio zurück (${reason}, Ladungswert ${Math.round(car.cargoValue)}).`);
     emit(state, { kind: "return", carId: car.id, carName: car.name, reason });
+  }
+
+  function evaluateSamplingStop(state, car) {
+    const weather = findWeather(state.weather.type);
+    const yieldInfo = sampleYield(state, car);
+    const secondsLeft = TRIP_LIMIT - car.tripTime;
+    const remainingCapacity = Math.max(0, CARGO_CAP - car.cargo);
+    const expectedData = Math.min(yieldInfo.rate * SAMPLE_STOP_DURATION, remainingCapacity);
+    const expectedValue = expectedData * yieldInfo.valueFactor;
+    const weatherPenalty = weather.damagePerSec * SAMPLE_STOP_DURATION * 4;
+    const deadlinePenalty = secondsLeft < 45 ? (45 - secondsLeft) * 0.2 : 0;
+    const decision = {
+      shouldStop: false,
+      reason: "not-worthwhile",
+      rate: yieldInfo.rate,
+      valueRate: yieldInfo.valueRate,
+      expectedValue,
+      score: expectedValue - weatherPenalty - car.damage * 0.05 - deadlinePenalty,
+      duration: SAMPLE_STOP_DURATION,
+      secondsLeft,
+    };
+    const reject = (reason) => {
+      decision.reason = reason;
+      return decision;
+    };
+    if (car.status !== STATUS.OUT) {
+      return reject("returning");
+    }
+    if (remainingCapacity <= 0) {
+      return reject("cargo-full");
+    }
+    if (state.time < num(car.sampleCooldownUntil, 0)) {
+      return reject("cooldown");
+    }
+    if (secondsLeft <= RETURN_DEADLINE_SOON + SAMPLE_STOP_DURATION + 5) {
+      return reject("deadline");
+    }
+    const traffic = state.cars.some((other) => {
+      if (other === car || (other.status !== STATUS.OUT && other.status !== STATUS.RETURNING
+        && other.status !== STATUS.BROKEN && other.status !== STATUS.DESTROYED)) {
+        return false;
+      }
+      const distance = Math.hypot(car.x - other.x, car.z - other.z);
+      if (distance < SAMPLE_TRAFFIC_RADIUS) {
+        return true;
+      }
+      const approaching = (other.status === STATUS.OUT || other.status === STATUS.RETURNING)
+        && !other.waiting && !other.trafficWaiting && !other.sampling
+        && other.to === car.to && other.from !== other.to;
+      const eta = distance / Math.max(1, CAR_SPEED * weather.speedMul);
+      return approaching && eta < SAMPLE_STOP_DURATION + SAMPLE_TRAFFIC_LOOKAHEAD;
+    });
+    if (traffic) {
+      return reject("traffic");
+    }
+    const laser = state.laser.active;
+    if (laser && (laser.target.carId === car.id
+      || Math.hypot(car.x - laser.target.x, car.z - laser.target.z) <= SAMPLE_LASER_RADIUS)) {
+      return reject("laser");
+    }
+    if (car.damage >= RETURN_DAMAGE - 10) {
+      return reject("damage");
+    }
+    if (car.damage + weather.damagePerSec * SAMPLE_STOP_DURATION >= RETURN_DAMAGE) {
+      return reject("weather");
+    }
+    if (decision.rate < SAMPLE_MIN_RATE || expectedValue < SAMPLE_MIN_VALUE) {
+      return reject("low-yield");
+    }
+    if (decision.score < SAMPLE_MIN_SCORE) {
+      return reject("not-worthwhile");
+    }
+    decision.shouldStop = true;
+    decision.reason = "worthwhile";
+    return decision;
+  }
+
+  function startSamplingIfUseful(state, car) {
+    const decision = evaluateSamplingStop(state, car);
+    if (!decision.shouldStop) {
+      return false;
+    }
+    const point = carPointOnEdge(car, car.from, car.to, 1);
+    car.x = point.x;
+    car.z = point.z;
+    car.heading = point.heading;
+    car.progress = 1;
+    car.sampling = true;
+    car.sampleElapsed = 0;
+    car.sampleDuration = SAMPLE_STOP_DURATION;
+    car.sampleProgress = 0;
+    car.sampleCollected = 0;
+    car.sampleNode = car.to;
+    car.sampleRate = decision.rate;
+    car.lastSampleEventAt = state.time;
+    car.waiting = false;
+    car.trafficWaiting = false;
+    car.trafficBlockerId = null;
+    car.trafficWaitingSince = 0;
+    car.waitStartedAt = 0;
+    car.reverseUntil = 0;
+    const nodeName = (findNode(car.to) || {}).name || car.to;
+    logEvent(state, "sample", `${car.name} stoppt an ${nodeName} zum Datenladen (${decision.rate.toFixed(1)} Daten/s).`);
+    emit(state, {
+      kind: "sampleStart",
+      carId: car.id,
+      carName: car.name,
+      node: car.to,
+      duration: SAMPLE_STOP_DURATION,
+      rate: decision.rate,
+      score: decision.score,
+    });
+    return true;
+  }
+
+  function finishSampling(state, car, rng, reason) {
+    if (!car.sampling) {
+      return;
+    }
+    const amount = car.sampleCollected;
+    const progress = car.sampleProgress;
+    const node = car.sampleNode || car.to;
+    const nodeName = (findNode(node) || {}).name || node;
+    const completed = reason === "complete";
+    clearSampling(car);
+    car.sampleCooldownUntil = state.time + SAMPLE_COOLDOWN;
+    car.progress = 0;
+    const reasonLabel = SAMPLE_REASON_LABELS[reason] || reason;
+    logEvent(state, "sample", completed
+      ? `${car.name} hat ${Math.round(amount * 10) / 10} Daten an ${nodeName} geladen und fährt weiter.`
+      : `${car.name} bricht den Daten-Load an ${nodeName} ab (${reasonLabel}) und fährt weiter.`);
+    emit(state, {
+      kind: completed ? "sampleComplete" : "sampleAbort",
+      carId: car.id,
+      carName: car.name,
+      node,
+      amount: Math.round(amount * 10) / 10,
+      progress,
+      reason,
+    });
+    if (car.status === STATUS.OUT) {
+      const weather = findWeather(state.weather.type);
+      const secondsLeft = TRIP_LIMIT - car.tripTime;
+      if (car.cargo >= CARGO_CAP) {
+        becomeReturning(state, car, "Laderaum voll");
+      } else if (car.damage >= RETURN_DAMAGE) {
+        becomeReturning(state, car, "Schaden zu hoch");
+      } else if (secondsLeft <= RETURN_DEADLINE_SOON) {
+        becomeReturning(state, car, "Deadline nähert sich");
+      } else if (weather.damagePerSec > 0 && car.damage >= 40) {
+        becomeReturning(state, car, `${weather.label} bei Schaden ${Math.round(car.damage)}`);
+      }
+    }
+    arriveAtNode(state, car, rng);
+  }
+
+  function collectSampleData(state, car, dt) {
+    const weather = findWeather(state.weather.type);
+    const terrain = currentTerrain(car);
+    const { valueFactor } = sampleYield(state, car);
+    let remaining = Math.max(0, CARGO_CAP - car.cargo);
+    let sampled = 0;
+    for (const sensorId of car.sensors) {
+      const sensor = findSensor(sensorId);
+      if (!sensor || remaining <= 0) {
+        continue;
+      }
+      const factor = sensorFactor(sensorId, car.to, terrain);
+      const weatherMul = weather.yieldMul[sensorId] || 1;
+      const data = Math.min(sensor.rate * factor * weatherMul * dt, remaining);
+      if (data > 0) {
+        car.cargo += data;
+        car.cargoValue += data * valueFactor;
+        remaining -= data;
+        sampled += data;
+      }
+    }
+    return sampled;
+  }
+
+  function updateSampling(state, car, dt, rng) {
+    car.tripTime += dt;
+    checkDeadline(state, car);
+    if (!car.sampling) {
+      return;
+    }
+    const decision = evaluateSamplingStop(state, car);
+    if (!decision.shouldStop) {
+      finishSampling(state, car, rng, decision.reason);
+      return;
+    }
+    const weather = findWeather(state.weather.type);
+    if (weather.damagePerSec > 0) {
+      car.damage = clamp(car.damage + weather.damagePerSec * dt, 0, DAMAGE_MAX);
+      if (car.damage >= DAMAGE_MAX) {
+        damageCar(state, car, 0, weather.label, rng);
+        return;
+      }
+    }
+    if (car.damage >= RETURN_DAMAGE || (weather.damagePerSec > 0 && car.damage >= 40)) {
+      finishSampling(state, car, rng, car.damage >= RETURN_DAMAGE ? "damage" : "weather");
+      return;
+    }
+    const sampleDt = Math.min(dt, Math.max(0, car.sampleDuration - car.sampleElapsed));
+    const sampled = collectSampleData(state, car, sampleDt);
+    car.sampleCollected += sampled;
+    car.sampleElapsed += sampleDt;
+    car.sampleProgress = clamp(car.sampleElapsed / car.sampleDuration, 0, 1);
+    car.sampleRate = decision.rate;
+    if (sampled > 0 && state.time - car.lastSampleEventAt >= SAMPLE_EVENT_INTERVAL) {
+      car.lastSampleEventAt = state.time;
+      emit(state, { kind: "sample", carId: car.id, amount: Math.round(sampled * 10) / 10 });
+    }
+    if (car.sampleElapsed >= car.sampleDuration || car.cargo >= CARGO_CAP) {
+      finishSampling(state, car, rng, "complete");
+    }
   }
 
   // Deadline: Daten verfallen, wenn die Rueckkehr zu spaet kommt.
@@ -1145,6 +1423,11 @@
       return;
     }
 
+    if (car.sampling) {
+      updateSampling(state, car, dt, rng);
+      return;
+    }
+
     // An der Kreuzung warten (kein regelkonformer Weg frei): Die Zeit
     // laeuft weiter, aber das Auto bewegt sich nicht, bis eine
     // Alternativkante wieder offen ist.
@@ -1160,7 +1443,7 @@
 
     if (car.reverseUntil > 0) {
       car.tripTime += dt;
-      car.sampling = false;
+      clearSampling(car);
       const speed = CAR_SPEED * weather.speedMul * 0.65;
       const curve = edgeCurveInfo(car.from, car.to);
       const length = Math.max(1, curve.length);
@@ -1215,7 +1498,7 @@
       }
       car.trafficWaiting = true;
       car.trafficBlockerId = blocker.id;
-      car.sampling = false;
+      clearSampling(car);
       if (tryRerouteBlockedLeg(state, car, blocker, rng)) {
         return;
       }
@@ -1236,31 +1519,6 @@
       car.heading = point.heading;
     }
 
-    // Sensoren sammeln Daten.
-    const terrain = currentTerrain(car);
-    let sampled = 0;
-    const depth = hopsToBase(car.to);
-    const valueFactor = 1 + DEPTH_VALUE_PER_HOP * depth;
-    for (const sensorId of car.sensors) {
-      const sensor = findSensor(sensorId);
-      if (!sensor) {
-        continue;
-      }
-      const factor = sensorFactor(sensorId, car.to, terrain);
-      const weatherMul = weather.yieldMul[sensorId] || 1;
-      const data = sensor.rate * factor * weatherMul * dt;
-      if (data > 0) {
-        car.cargo = clamp(car.cargo + data, 0, CARGO_CAP);
-        car.cargoValue += data * valueFactor;
-        sampled += data;
-      }
-    }
-    car.sampling = sampled > 0.0001;
-    if (sampled > 0 && state.time - car.lastSampleEventAt >= SAMPLE_EVENT_INTERVAL) {
-      car.lastSampleEventAt = state.time;
-      emit(state, { kind: "sample", carId: car.id, amount: Math.round(sampled * 10) / 10 });
-    }
-
     // Wetter-Schaden.
     if (weather.damagePerSec > 0) {
       car.damage = clamp(car.damage + weather.damagePerSec * dt, 0, DAMAGE_MAX);
@@ -1276,7 +1534,7 @@
     // Ankunft am Knotenumkehrpunkt.
     if (car.progress >= 1) {
       arriveAtNode(state, car, rng);
-      if (car.status === STATUS.BASE || car.status === STATUS.BROKEN || car.status === STATUS.DESTROYED) {
+      if (car.sampling || car.status === STATUS.BASE || car.status === STATUS.BROKEN || car.status === STATUS.DESTROYED) {
         return;
       }
     }
@@ -1446,6 +1704,11 @@
         secondsLeft: Math.max(0, Math.ceil(TRIP_LIMIT - car.tripTime)),
         hopsToBase: hopsToBase(car.to),
         sampling: Boolean(car.sampling),
+        sampleProgress: clamp(num(car.sampleProgress, 0), 0, 1),
+        sampleSecondsLeft: car.sampling ? Math.max(0, Math.ceil(car.sampleDuration - car.sampleElapsed)) : 0,
+        sampleDuration: car.sampling ? car.sampleDuration : 0,
+        sampleRate: car.sampling ? Math.round(num(car.sampleRate, 0) * 10) / 10 : 0,
+        sampleNode: car.sampling ? car.sampleNode : null,
         waiting: Boolean((car.status === STATUS.OUT || car.status === STATUS.RETURNING) && (car.waiting || car.trafficWaiting)),
         trafficWaiting: Boolean((car.status === STATUS.OUT || car.status === STATUS.RETURNING) && car.trafficWaiting),
         trafficBlockerId: car.trafficBlockerId || null,
@@ -1493,6 +1756,14 @@
     DAMAGE_MAX,
     RETURN_DAMAGE,
     SERVICE_TIME,
+    SAMPLE_STOP_DURATION,
+    SAMPLE_COOLDOWN,
+    SAMPLE_MIN_RATE,
+    SAMPLE_MIN_VALUE,
+    SAMPLE_MIN_SCORE,
+    SAMPLE_TRAFFIC_RADIUS,
+    SAMPLE_TRAFFIC_LOOKAHEAD,
+    SAMPLE_LASER_RADIUS,
     REPAIR_TIME,
     REPAIR_MIN_SECONDS,
     REPAIR_MAX_SECONDS,
@@ -1534,6 +1805,9 @@
     hopsToBase,
     euclid,
     sensorFactor,
+    sampleYield,
+    evaluateSamplingStop,
+    startSamplingIfUseful,
     createState,
     createCar,
     update,

@@ -20,7 +20,7 @@
 
   const STATUS_LABELS = Object.freeze({
     base: "An der Basis",
-    out: "Sammelt Daten",
+    out: "Unterwegs",
     returning: "Kehrt zurück",
     broken: "Kaputt — Reparatur",
     destroyed: "Zerstört — Neuaufbau",
@@ -151,7 +151,11 @@
       }
       const refs = carCards.get(car.id);
       refs.card.dataset.status = car.status;
-      refs.status.textContent = STATUS_LABELS[car.status] || car.status;
+      refs.card.dataset.sampling = String(Boolean(car.sampling));
+      const samplePercent = Math.round((car.sampleProgress || 0) * 100);
+      refs.status.textContent = car.sampling
+        ? `Daten-Load ${samplePercent}%`
+        : STATUS_LABELS[car.status] || car.status;
       const sensorText = car.sensorLabels.length > 0 ? car.sensorLabels.join(" + ") : "keine Sensoren";
       refs.meta.textContent = car.status === "base"
         ? `Doomsday Radio · bereit in ${car.serviceTimer}s · ${sensorText}`
@@ -169,10 +173,13 @@
         : "—";
       refs.card.dataset.deadlineLow = car.secondsLeft <= 20 && (car.status === "out" || car.status === "returning") ? "true" : "false";
 
-      const showProgress = car.status === "broken" || car.status === "destroyed";
+      const showProgress = car.sampling || car.status === "broken" || car.status === "destroyed";
       refs.progress.hidden = !showProgress;
       if (showProgress) {
-        if (car.status === "broken") {
+        if (car.sampling) {
+          refs.progressLabel.value = `⏳ Daten-Load: ${samplePercent} % · ${car.sampleSecondsLeft}s · ${car.sampleRate} Daten/s`;
+          refs.progressBar.style.setProperty("width", `${samplePercent}%`);
+        } else if (car.status === "broken") {
           refs.progressLabel.value = `🔧 Reparatur: ${car.repairSecondsLeft}s · ${Math.round(car.repairProgress * 100)} %`;
           refs.progressBar.style.setProperty("width", `${Math.round(car.repairProgress * 100)}%`);
         } else {

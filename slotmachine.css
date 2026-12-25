@@ -544,7 +544,7 @@
   display: block;
 }
 
-/* 3-Spalten-Layout der SLOT-BOT-Seite: Ergebnisse links groß,
+/* 3-Spalten-Layout der SLOT-BOT-Seite: Ergebnisse links kompakt,
    3D-Machine in der Mitte, SLOT BOT mit Aktionslog rechts. */
 .slot-results-col,
 .slot-bot-col {
@@ -583,25 +583,29 @@
   color: #f6c85f;
 }
 
-/* Linke Spalte: die drei Walzen-Ergebnisse groß übereinander. */
+/* Linke Spalte: die drei Walzen-Ergebnisse kompakt übereinander. */
 .slot-results-col #slot-reels {
   flex-direction: column;
-  gap: 20px;
-  margin: 0 0 10px;
+  gap: 8px;
+  margin: 0 0 8px;
 }
 .slot-results-col .slot-reel {
   width: 100%;
-  padding: 6px 0;
+  padding: 2px 0;
 }
 .slot-results-col .slot-reel-number {
-  font-size: 54px;
+  font-size: 32px;
 }
 .slot-results-col .slot-reel-symbol {
-  font-size: 30px;
-  min-height: 36px;
+  font-size: 20px;
+  min-height: 24px;
 }
 .slot-results-col .slot-reel-count {
-  font-size: 12px;
+  font-size: 10px;
+}
+.slot-results-col .slot-reel-effect {
+  font-size: 10px;
+  min-height: 12px;
 }
 .slot-results-col #slot-round-status {
   margin-bottom: 0;

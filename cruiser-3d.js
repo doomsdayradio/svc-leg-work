@@ -244,7 +244,7 @@
 
     function buildScenery() {
       const rockGeometry = track(new THREE.DodecahedronGeometry(1, 0));
-      const rockMaterial = track(new THREE.MeshLambertMaterial({ color: 0x3a332a, flatShading: true }));
+      const rockMaterial = track(new THREE.MeshLambertMaterial({ color: 0x3a332a }));
       for (let index = 0; index < 95; index += 1) {
         const scale = 0.45 + random() * 1.65;
         const spot = scenerySpot(12, 125, scale * 1.25);
@@ -260,9 +260,9 @@
 
       const hillGeometry = track(new THREE.SphereGeometry(1, 14, 8, 0, FULL_TURN, 0, Math.PI / 2));
       const hillMaterials = [
-        track(new THREE.MeshLambertMaterial({ color: 0x4a3b24, flatShading: true })),
-        track(new THREE.MeshLambertMaterial({ color: 0x55452a, flatShading: true })),
-        track(new THREE.MeshLambertMaterial({ color: 0x3d3422, flatShading: true })),
+        track(new THREE.MeshLambertMaterial({ color: 0x4a3b24 })),
+        track(new THREE.MeshLambertMaterial({ color: 0x55452a })),
+        track(new THREE.MeshLambertMaterial({ color: 0x3d3422 })),
       ];
       for (let index = 0; index < 22; index += 1) {
         const width = 4 + random() * 7;
@@ -627,6 +627,8 @@
     }
 
     // --- Basis: Doomsday Radio ---------------------------------------------
+    // Steampunk-Funkturm im Wasteland: Nietpaneele, Messingrohre, Druckmesser,
+    // Zahnraeder, Dampfablass, dazu Truemmer, Bewehrungsstahl und Solarmodule.
 
     const baseGroup = new THREE.Group();
     let baseGroundY = 0;
@@ -634,6 +636,149 @@
     let radarSweep = null;
     let baseDish = null;
     let beaconMaterial = null;
+    const baseGears = [];
+    const baseGaugeNeedles = [];
+    const baseSteamVents = [];
+
+    // Prozedurale Canvas-Texturen fuer die Basis (einmal erzeugen, teilen).
+    function makeCanvasTexture(size, draw) {
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      draw(canvas.getContext("2d"), size);
+      const texture = track(new THREE.CanvasTexture(canvas));
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.anisotropy = 4;
+      return texture;
+    }
+
+    function buildRustTexture() {
+      return makeCanvasTexture(256, (ctx, size) => {
+        ctx.fillStyle = "#5a3a24";
+        ctx.fillRect(0, 0, size, size);
+        for (let i = 0; i < 900; i += 1) {
+          const shade = 40 + Math.floor(random() * 80);
+          ctx.fillStyle = `rgba(${shade + 60},${shade + 20},${shade},${0.08 + random() * 0.22})`;
+          const r = 1 + random() * 7;
+          ctx.beginPath();
+          ctx.arc(random() * size, random() * size, r, 0, FULL_TURN);
+          ctx.fill();
+        }
+        ctx.strokeStyle = "rgba(20,12,6,0.5)";
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 24; i += 1) {
+          ctx.beginPath();
+          let x = random() * size;
+          let y = random() * size;
+          ctx.moveTo(x, y);
+          for (let s = 0; s < 5; s += 1) {
+            x += (random() - 0.5) * 40;
+            y += (random() - 0.5) * 40;
+            ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      });
+    }
+
+    function buildBrassTexture() {
+      return makeCanvasTexture(256, (ctx, size) => {
+        const grad = ctx.createLinearGradient(0, 0, 0, size);
+        grad.addColorStop(0, "#8a6d2f");
+        grad.addColorStop(0.5, "#c9a24b");
+        grad.addColorStop(1, "#6e551f");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+        for (let i = 0; i < 300; i += 1) {
+          ctx.fillStyle = `rgba(${30 + random() * 40},${20 + random() * 30},0,${0.05 + random() * 0.15})`;
+          ctx.fillRect(random() * size, random() * size, 1 + random() * 3, 1 + random() * 3);
+        }
+        ctx.strokeStyle = "rgba(60,42,10,0.6)";
+        ctx.lineWidth = 2;
+        for (let y = 0; y < size; y += 32) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(size, y);
+          ctx.stroke();
+        }
+      });
+    }
+
+    function buildConcreteTexture() {
+      return makeCanvasTexture(256, (ctx, size) => {
+        ctx.fillStyle = "#6b6252";
+        ctx.fillRect(0, 0, size, size);
+        for (let i = 0; i < 1200; i += 1) {
+          const shade = 70 + Math.floor(random() * 60);
+          ctx.fillStyle = `rgba(${shade},${shade - 6},${shade - 16},${0.06 + random() * 0.18})`;
+          ctx.fillRect(random() * size, random() * size, 1 + random() * 4, 1 + random() * 4);
+        }
+        ctx.strokeStyle = "rgba(30,26,20,0.55)";
+        ctx.lineWidth = 1.4;
+        for (let i = 0; i < 10; i += 1) {
+          ctx.beginPath();
+          let x = random() * size;
+          let y = random() * size;
+          ctx.moveTo(x, y);
+          for (let s = 0; s < 6; s += 1) {
+            x += (random() - 0.5) * 55;
+            y += (random() - 0.5) * 55;
+            ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      });
+    }
+
+    function buildRivetTexture() {
+      return makeCanvasTexture(256, (ctx, size) => {
+        ctx.fillStyle = "#3a4a44";
+        ctx.fillRect(0, 0, size, size);
+        ctx.strokeStyle = "rgba(10,16,14,0.8)";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(2, 2, size - 4, size - 4);
+        ctx.beginPath();
+        ctx.moveTo(size / 2, 0);
+        ctx.lineTo(size / 2, size);
+        ctx.moveTo(0, size / 2);
+        ctx.lineTo(size, size / 2);
+        ctx.stroke();
+        for (let x = 16; x < size; x += 32) {
+          for (let y = 16; y < size; y += 32) {
+            const g = ctx.createRadialGradient(x - 2, y - 2, 1, x, y, 6);
+            g.addColorStop(0, "#8a9a90");
+            g.addColorStop(0.6, "#4a5a52");
+            g.addColorStop(1, "#1d2724");
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(x, y, 5, 0, FULL_TURN);
+            ctx.fill();
+          }
+        }
+      });
+    }
+
+    function buildHazardTexture() {
+      return makeCanvasTexture(128, (ctx, size) => {
+        ctx.fillStyle = "#d6a72c";
+        ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = "#1d2727";
+        for (let i = -size; i < size * 2; i += 32) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i + 16, 0);
+          ctx.lineTo(i + 16 + size, size);
+          ctx.lineTo(i + size, size);
+          ctx.closePath();
+          ctx.fill();
+        }
+        for (let i = 0; i < 120; i += 1) {
+          ctx.fillStyle = `rgba(40,30,10,${0.05 + random() * 0.2})`;
+          ctx.fillRect(random() * size, random() * size, 1 + random() * 4, 1 + random() * 4);
+        }
+      });
+    }
 
     function buildBase() {
       baseGroundY = terrainY(0, 0);
@@ -646,14 +791,60 @@
       const inner = new THREE.Mesh(track(terrainDiscGeometry(0, 0, 9.5, 0.05, baseGroundY)), innerMaterial);
       baseGroup.add(inner);
 
-      const hull = track(new THREE.MeshLambertMaterial({ color: 0x35433d }));
+      // Texturen einmal erzeugen und teilen.
+      const rustTexture = buildRustTexture();
+      const brassTexture = buildBrassTexture();
+      const concreteTexture = buildConcreteTexture();
+      const rivetTexture = buildRivetTexture();
+      const hazardTexture = buildHazardTexture();
+      rustTexture.repeat.set(2, 3);
+      brassTexture.repeat.set(1, 2);
+      concreteTexture.repeat.set(3, 1);
+      rivetTexture.repeat.set(2, 2);
+      hazardTexture.repeat.set(4, 1);
+
+      const hull = track(new THREE.MeshLambertMaterial({ color: 0x35433d, map: rivetTexture }));
       const darkMetal = track(new THREE.MeshLambertMaterial({ color: 0x1d2727 }));
       const steel = track(new THREE.MeshLambertMaterial({ color: 0x68766f }));
-      const rust = track(new THREE.MeshLambertMaterial({ color: 0x71452b }));
-      const hazard = track(new THREE.MeshLambertMaterial({ color: 0xd6a72c, emissive: 0x2b1d05 }));
-      const foundation = new THREE.Mesh(track(new THREE.CylinderGeometry(4.4, 4.8, 1.1, 8)), darkMetal);
+      const rust = track(new THREE.MeshLambertMaterial({ color: 0x71452b, map: rustTexture }));
+      const brass = track(new THREE.MeshLambertMaterial({ color: 0xc9a24b, map: brassTexture, emissive: 0x2a1e08 }));
+      const copper = track(new THREE.MeshLambertMaterial({ color: 0xb87333, emissive: 0x1e0f04 }));
+      const concrete = track(new THREE.MeshLambertMaterial({ color: 0x6b6252, map: concreteTexture }));
+      const hazard = track(new THREE.MeshLambertMaterial({ color: 0xd6a72c, map: hazardTexture, emissive: 0x2b1d05 }));
+      const glassGlow = track(new THREE.MeshBasicMaterial({ color: 0xc5f277 }));
+
+      // Fundament: Beton mit Rissen, dazu Truemmer und Bewehrungsstahl.
+      const foundation = new THREE.Mesh(track(new THREE.CylinderGeometry(4.4, 4.8, 1.1, 8)), concrete);
       foundation.position.y = 0.55;
       baseGroup.add(foundation);
+      const foundationTrim = new THREE.Mesh(track(new THREE.CylinderGeometry(4.55, 4.55, 0.18, 8)), darkMetal);
+      foundationTrim.position.y = 1.12;
+      baseGroup.add(foundationTrim);
+
+      // Truemmer rings um das Fundament: Betonbrocken, Schutt, Rebar.
+      const rubbleGeometry = track(new THREE.DodecahedronGeometry(1, 0));
+      const rebarGeometry = track(new THREE.CylinderGeometry(0.035, 0.035, 1, 5));
+      const rebarMaterial = track(new THREE.MeshLambertMaterial({ color: 0x5c3a22 }));
+      for (let index = 0; index < 26; index += 1) {
+        const angle = random() * FULL_TURN;
+        const radius = 5.2 + random() * 4.5;
+        const scale = 0.25 + random() * 0.8;
+        const chunk = new THREE.Mesh(rubbleGeometry, random() > 0.4 ? concrete : rust);
+        chunk.position.set(Math.cos(angle) * radius, scale * 0.35, Math.sin(angle) * radius);
+        chunk.scale.set(scale, scale * (0.5 + random() * 0.5), scale * (0.7 + random() * 0.5));
+        chunk.rotation.set(random() * FULL_TURN, random() * FULL_TURN, random() * FULL_TURN);
+        baseGroup.add(chunk);
+        if (random() > 0.55) {
+          const bar = new THREE.Mesh(rebarGeometry, rebarMaterial);
+          const barLength = 0.6 + random() * 1.1;
+          bar.scale.y = barLength;
+          bar.position.set(chunk.position.x + (random() - 0.5) * 0.4, scale * 0.5 + barLength * 0.3, chunk.position.z + (random() - 0.5) * 0.4);
+          bar.rotation.set((random() - 0.5) * 1.2, random() * FULL_TURN, (random() - 0.5) * 1.2);
+          baseGroup.add(bar);
+        }
+      }
+
+      // Turmsegmente mit Niet-Textur und zusaetzlichen Details.
       const segments = [[5, 2.5, 5], [3.8, 7.5, 5], [2.6, 12.5, 5], [1.6, 17, 4]];
       for (const [size, y, height] of segments) {
         const block = new THREE.Mesh(track(new THREE.BoxGeometry(size, height, size)), hull);
@@ -662,6 +853,17 @@
         const trim = new THREE.Mesh(track(new THREE.BoxGeometry(size + 0.18, 0.16, size + 0.18)), steel);
         trim.position.y = y + height / 2;
         baseGroup.add(trim);
+        const trimBottom = new THREE.Mesh(track(new THREE.BoxGeometry(size + 0.18, 0.16, size + 0.18)), steel);
+        trimBottom.position.y = y - height / 2;
+        baseGroup.add(trimBottom);
+        // Eckverstaerkungen aus Messing (Steampunk).
+        for (const sx of [-1, 1]) {
+          for (const sz of [-1, 1]) {
+            const bracket = new THREE.Mesh(track(new THREE.BoxGeometry(0.22, height * 0.9, 0.22)), brass);
+            bracket.position.set(sx * size / 2, y, sz * size / 2);
+            baseGroup.add(bracket);
+          }
+        }
       }
       for (let index = 0; index < 16; index += 1) {
         const angle = (index / 16) * FULL_TURN;
@@ -679,6 +881,7 @@
         beam.position.copy(a).add(b).multiplyScalar(0.5);
         beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
         baseGroup.add(beam);
+        return beam;
       };
       for (const side of [-1, 1]) {
         for (const z of [-2.75, 2.75]) {
@@ -689,20 +892,166 @@
           addBeamBetween([side * 2.75, y, 2.75], [side * 2.75, y + 4, -2.75], 0.055, rust);
         }
       }
+
+      // Plattformen mit Gel_aendern, Leitern und Messing-Reling.
       for (const [size, y] of [[5.9, 5.08], [4.7, 10.08], [3.5, 15.08], [2.5, 19.08]]) {
         const platform = new THREE.Mesh(track(new THREE.BoxGeometry(size, 0.2, size)), darkMetal);
         platform.position.y = y;
         baseGroup.add(platform);
+        const grateTexture = track(new THREE.MeshLambertMaterial({ color: 0x2a3532 }));
+        const grate = new THREE.Mesh(track(new THREE.BoxGeometry(size - 0.3, 0.06, size - 0.3)), grateTexture);
+        grate.position.y = y + 0.13;
+        baseGroup.add(grate);
         for (const side of [-1, 1]) {
-          const railA = new THREE.Mesh(track(new THREE.BoxGeometry(size, 0.08, 0.08)), steel);
+          const railA = new THREE.Mesh(track(new THREE.BoxGeometry(size, 0.08, 0.08)), brass);
           railA.position.set(0, y + 0.72, side * size / 2);
           baseGroup.add(railA);
-          const railB = new THREE.Mesh(track(new THREE.BoxGeometry(size, 0.08, 0.08)), steel);
+          const railB = new THREE.Mesh(track(new THREE.BoxGeometry(size, 0.08, 0.08)), brass);
           railB.position.set(side * size / 2, y + 0.72, 0);
           railB.rotation.y = Math.PI / 2;
           baseGroup.add(railB);
+          const midRailA = new THREE.Mesh(track(new THREE.BoxGeometry(size, 0.05, 0.05)), steel);
+          midRailA.position.set(0, y + 0.4, side * size / 2);
+          baseGroup.add(midRailA);
+          const midRailB = new THREE.Mesh(track(new THREE.BoxGeometry(size, 0.05, 0.05)), steel);
+          midRailB.position.set(side * size / 2, y + 0.4, 0);
+          midRailB.rotation.y = Math.PI / 2;
+          baseGroup.add(midRailB);
+          for (let p = -1; p <= 1; p += 1) {
+            const post = new THREE.Mesh(track(new THREE.CylinderGeometry(0.04, 0.04, 0.75, 6)), steel);
+            post.position.set(p * size / 2.2, y + 0.38, side * size / 2);
+            baseGroup.add(post);
+            const postB = new THREE.Mesh(track(new THREE.CylinderGeometry(0.04, 0.04, 0.75, 6)), steel);
+            postB.position.set(side * size / 2, y + 0.38, p * size / 2.2);
+            baseGroup.add(postB);
+          }
         }
       }
+
+      // Leitern zwischen den Plattformen.
+      const ladderMaterial = track(new THREE.MeshLambertMaterial({ color: 0x4a5560 }));
+      for (const [x, z, yBottom, yTop] of [[3.1, 0, 1.1, 5.08], [2.5, 0, 5.08, 10.08], [1.9, 0, 10.08, 15.08], [1.4, 0, 15.08, 19.08]]) {
+        const ladderHeight = yTop - yBottom;
+        for (const side of [-1, 1]) {
+          const rail = new THREE.Mesh(track(new THREE.CylinderGeometry(0.045, 0.045, ladderHeight, 6)), ladderMaterial);
+          rail.position.set(x, yBottom + ladderHeight / 2, z + side * 0.28);
+          baseGroup.add(rail);
+        }
+        const rungCount = Math.floor(ladderHeight / 0.35);
+        for (let r = 1; r < rungCount; r += 1) {
+          const rung = new THREE.Mesh(track(new THREE.CylinderGeometry(0.03, 0.03, 0.56, 5)), ladderMaterial);
+          rung.position.set(x, yBottom + r * 0.35, z);
+          rung.rotation.x = Math.PI / 2;
+          baseGroup.add(rung);
+        }
+      }
+
+      // Steampunk-Kessel und Messingrohre an der Basis.
+      for (const [x, z, radius, height] of [[-3.4, -1.8, 0.7, 3.2], [3.6, 1.6, 0.55, 2.6], [-3.2, 2.4, 0.45, 2.0]]) {
+        const boiler = new THREE.Mesh(track(new THREE.CylinderGeometry(radius, radius, height, 12)), copper);
+        boiler.position.set(x, 1.1 + height / 2, z);
+        baseGroup.add(boiler);
+        for (const by of [0.25, 0.75]) {
+          const band = new THREE.Mesh(track(new THREE.TorusGeometry(radius + 0.03, 0.06, 6, 16)), brass);
+          band.position.set(x, 1.1 + height * by, z);
+          band.rotation.x = Math.PI / 2;
+          baseGroup.add(band);
+        }
+        const dome = new THREE.Mesh(track(new THREE.SphereGeometry(radius, 12, 8, 0, FULL_TURN, 0, Math.PI / 2)), brass);
+        dome.position.set(x, 1.1 + height, z);
+        baseGroup.add(dome);
+        const valveWheel = new THREE.Mesh(track(new THREE.TorusGeometry(0.22, 0.05, 6, 12)), brass);
+        valveWheel.position.set(x, 1.1 + height + radius * 0.7, z);
+        valveWheel.rotation.x = Math.PI / 2;
+        baseGroup.add(valveWheel);
+        for (let s = 0; s < 4; s += 1) {
+          const spoke = new THREE.Mesh(track(new THREE.BoxGeometry(0.4, 0.03, 0.03)), brass);
+          spoke.position.set(x, 1.1 + height + radius * 0.7, z);
+          spoke.rotation.y = (s / 4) * Math.PI;
+          baseGroup.add(spoke);
+        }
+        // Dampfablass-Rohr mit ventil.
+        const ventPipe = new THREE.Mesh(track(new THREE.CylinderGeometry(0.08, 0.08, 1.4, 6)), rust);
+        ventPipe.position.set(x + 0.3, 1.1 + height + 0.5, z);
+        ventPipe.rotation.z = 0.5;
+        baseGroup.add(ventPipe);
+        const ventTip = new THREE.Mesh(track(new THREE.CylinderGeometry(0.14, 0.08, 0.2, 6)), brass);
+        ventTip.position.set(x + 0.3 + Math.sin(0.5) * 0.7, 1.1 + height + 0.5 + Math.cos(0.5) * 0.7, z);
+        ventTip.rotation.z = 0.5;
+        baseGroup.add(ventTip);
+        baseSteamVents.push({ x: x + 0.3 + Math.sin(0.5) * 0.8, y: 1.1 + height + 1.3, z, phase: random() * FULL_TURN });
+      }
+
+      // Druckmesser mit animierten Zeigern.
+      const gaugeFaceTexture = makeCanvasTexture(128, (ctx, size) => {
+        ctx.fillStyle = "#e8dcc0";
+        ctx.beginPath();
+        ctx.arc(size / 2, size / 2, size / 2 - 2, 0, FULL_TURN);
+        ctx.fill();
+        ctx.strokeStyle = "#3a2a10";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.strokeStyle = "#1a1208";
+        ctx.lineWidth = 2;
+        for (let i = 0; i <= 10; i += 1) {
+          const a = Math.PI * 0.75 + (i / 10) * Math.PI * 1.5;
+          const r0 = size / 2 - 10;
+          const r1 = size / 2 - (i % 5 === 0 ? 22 : 16);
+          ctx.beginPath();
+          ctx.moveTo(size / 2 + Math.cos(a) * r0, size / 2 + Math.sin(a) * r0);
+          ctx.lineTo(size / 2 + Math.cos(a) * r1, size / 2 + Math.sin(a) * r1);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#8a1a1a";
+        ctx.beginPath();
+        ctx.arc(size / 2 + Math.cos(Math.PI * 1.9) * (size / 2 - 18), size / 2 + Math.sin(Math.PI * 1.9) * (size / 2 - 18), 5, 0, FULL_TURN);
+        ctx.fill();
+      });
+      const gaugeFaceMaterial = track(new THREE.MeshBasicMaterial({ map: gaugeFaceTexture }));
+      for (const [x, y, z, ry] of [[2.56, 4.2, 1.2, 0.4], [-2.56, 8.5, -1.0, -0.6], [1.36, 13.5, 1.0, 2.4], [-3.4, 3.4, -1.8, 0.9]]) {
+        const housing = new THREE.Mesh(track(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 16)), brass);
+        housing.position.set(x, y, z);
+        housing.rotation.x = Math.PI / 2;
+        housing.rotation.z = ry;
+        baseGroup.add(housing);
+        const face = new THREE.Mesh(track(new THREE.CircleGeometry(0.27, 20)), gaugeFaceMaterial);
+        face.position.set(x, y, z + 0.07);
+        face.rotation.y = ry;
+        baseGroup.add(face);
+        const needle = new THREE.Mesh(track(new THREE.BoxGeometry(0.02, 0.2, 0.01)), track(new THREE.MeshBasicMaterial({ color: 0x1a0a0a })));
+        needle.geometry.translate(0, 0.1, 0);
+        needle.position.set(x, y, z + 0.09);
+        needle.rotation.y = ry;
+        baseGroup.add(needle);
+        baseGaugeNeedles.push({ mesh: needle, phase: random() * FULL_TURN, speed: 0.6 + random() * 1.2 });
+      }
+
+      // Zahnraeder (rotierend) an den Turmseiten.
+      const gearGeometry = track(new THREE.TorusGeometry(0.5, 0.14, 6, 12));
+      const gearToothGeometry = track(new THREE.BoxGeometry(0.16, 0.22, 0.12));
+      for (const [x, y, z, radius, speed] of [[2.9, 6.5, 2.9, 0.55, 1.2], [-2.9, 11.5, -2.9, 0.45, -0.9], [2.2, 16.5, 2.2, 0.35, 1.6], [-3.3, 3.0, 2.6, 0.4, -1.1]]) {
+        const gearGroup = new THREE.Group();
+        gearGroup.position.set(x, y, z);
+        const wheel = new THREE.Mesh(gearGeometry, brass);
+        wheel.scale.set(radius / 0.5, radius / 0.5, 1);
+        gearGroup.add(wheel);
+        const toothCount = 10;
+        for (let t = 0; t < toothCount; t += 1) {
+          const a = (t / toothCount) * FULL_TURN;
+          const tooth = new THREE.Mesh(gearToothGeometry, brass);
+          tooth.position.set(Math.cos(a) * radius, Math.sin(a) * radius, 0);
+          tooth.rotation.z = a;
+          gearGroup.add(tooth);
+        }
+        const hub = new THREE.Mesh(track(new THREE.CylinderGeometry(0.12, 0.12, 0.2, 8)), copper);
+        hub.rotation.x = Math.PI / 2;
+        gearGroup.add(hub);
+        gearGroup.rotation.y = Math.atan2(x, z);
+        baseGroup.add(gearGroup);
+        baseGears.push({ group: gearGroup, speed });
+      }
+
+      // Bestehende Rohre mit zusaetzlichen Details.
       for (const [x, z, height] of [[2.65, -1.4, 12], [-2.1, 2.1, 9]]) {
         const pipe = new THREE.Mesh(track(new THREE.CylinderGeometry(0.16, 0.16, height, 8)), rust);
         pipe.position.set(x, 2 + height / 2, z);
@@ -713,7 +1062,25 @@
           clampRing.rotation.x = Math.PI / 2;
           baseGroup.add(clampRing);
         }
+        const pipeCap = new THREE.Mesh(track(new THREE.CylinderGeometry(0.22, 0.16, 0.2, 8)), brass);
+        pipeCap.position.set(x, 2 + height, z);
+        baseGroup.add(pipeCap);
       }
+
+      // Messing-Rohrleitungen, die sich um den Turm winden.
+      for (const [radius, yBase, turns] of [[3.2, 2.0, 1.5], [2.4, 8.0, 1.2]]) {
+        const points = [];
+        const steps = 40;
+        for (let i = 0; i <= steps; i += 1) {
+          const t = i / steps;
+          const a = t * FULL_TURN * turns;
+          points.push(new THREE.Vector3(Math.cos(a) * radius, yBase + t * 4, Math.sin(a) * radius));
+        }
+        const curve = new THREE.CatmullRomCurve3(points);
+        const tube = new THREE.Mesh(track(new THREE.TubeGeometry(curve, 40, 0.07, 6, false)), brass);
+        baseGroup.add(tube);
+      }
+
       const cableMaterial = track(new THREE.LineBasicMaterial({ color: 0x111918 }));
       for (const side of [-1, 1]) {
         const cable = track(new THREE.BufferGeometry().setFromPoints([
@@ -723,16 +1090,112 @@
         ]));
         baseGroup.add(new THREE.Line(cable, cableMaterial));
       }
+      // Zusaetzliche lose Kabel.
+      for (let index = 0; index < 5; index += 1) {
+        const a = random() * FULL_TURN;
+        const cable = track(new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(Math.cos(a) * 2.5, 4 + random() * 10, Math.sin(a) * 2.5),
+          new THREE.Vector3(Math.cos(a) * 5.5, 1 + random() * 3, Math.sin(a) * 5.5),
+          new THREE.Vector3(Math.cos(a + 0.5) * 7, 0.15, Math.sin(a + 0.5) * 7),
+        ]));
+        baseGroup.add(new THREE.Line(cable, cableMaterial));
+      }
+
       const lampMaterial = track(new THREE.MeshBasicMaterial({ color: 0xd9ffb0 }));
       for (const [x, y, z] of [[3.1, 5.8, 2.4], [-3.1, 10.8, -2.1], [1.8, 15.8, 1.4]]) {
         const lamp = new THREE.Mesh(track(new THREE.BoxGeometry(0.55, 0.28, 0.35)), lampMaterial);
         lamp.position.set(x, y, z);
         lamp.lookAt(0, y - 2, 0);
         baseGroup.add(lamp);
+        const cage = new THREE.Mesh(track(new THREE.BoxGeometry(0.62, 0.35, 0.42)), track(new THREE.MeshLambertMaterial({ color: 0x1d2727, wireframe: true })));
+        cage.position.copy(lamp.position);
+        cage.quaternion.copy(lamp.quaternion);
+        baseGroup.add(cage);
       }
       const towerLight = new THREE.PointLight(0xc5f277, 1.4, 28, 1.7);
       towerLight.position.set(0, 15.5, 0);
       baseGroup.add(towerLight);
+      const warmLight = new THREE.PointLight(0xffaa55, 0.8, 14, 1.8);
+      warmLight.position.set(-3.4, 4.5, -1.8);
+      baseGroup.add(warmLight);
+
+      // Solarmodule (teilweise beschaedigt) am Fundament.
+      const solarCellTexture = makeCanvasTexture(128, (ctx, size) => {
+        ctx.fillStyle = "#1a2a3a";
+        ctx.fillRect(0, 0, size, size);
+        ctx.strokeStyle = "#3a5a7a";
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= size; i += 16) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i, size);
+          ctx.moveTo(0, i);
+          ctx.lineTo(size, i);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(120,160,200,0.15)";
+        ctx.fillRect(0, 0, size, size / 3);
+      });
+      const solarMaterial = track(new THREE.MeshLambertMaterial({ color: 0x2a3a4a, map: solarCellTexture, emissive: 0x0a1018 }));
+      const solarFrameMaterial = track(new THREE.MeshLambertMaterial({ color: 0x8a8f94 }));
+      for (const [x, z, ry, broken] of [[6.5, -3, 0.5, false], [-6.8, 2.5, -0.8, true], [5.5, 5.5, 2.2, false]]) {
+        const panelGroup = new THREE.Group();
+        panelGroup.position.set(x, terrainY(x, z) - baseGroundY + 0.1, z);
+        panelGroup.rotation.y = ry;
+        const legHeight = 1.6;
+        for (const lx of [-0.8, 0.8]) {
+          const leg = new THREE.Mesh(track(new THREE.CylinderGeometry(0.06, 0.06, legHeight, 6)), solarFrameMaterial);
+          leg.position.set(lx, legHeight / 2, 0);
+          panelGroup.add(leg);
+        }
+        const panel = new THREE.Mesh(track(new THREE.BoxGeometry(2.2, 0.08, 1.4)), solarMaterial);
+        panel.position.y = legHeight;
+        panel.rotation.x = -0.5;
+        panelGroup.add(panel);
+        const frame = new THREE.Mesh(track(new THREE.BoxGeometry(2.3, 0.1, 1.5)), solarFrameMaterial);
+        frame.position.y = legHeight - 0.02;
+        frame.rotation.x = -0.5;
+        panelGroup.add(frame);
+        if (broken) {
+          panel.rotation.z = 0.35;
+          panel.position.y = legHeight - 0.3;
+          const shard = new THREE.Mesh(track(new THREE.BoxGeometry(0.6, 0.06, 0.5)), solarMaterial);
+          shard.position.set(1.4, 0.1, 0.5);
+          shard.rotation.set(0.3, 0.8, 0.1);
+          panelGroup.add(shard);
+        }
+        baseGroup.add(panelGroup);
+      }
+
+      // Warnschilder.
+      const signTexture = makeCanvasTexture(256, (ctx, size) => {
+        ctx.fillStyle = "#d6a72c";
+        ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = "#1d2727";
+        ctx.beginPath();
+        ctx.moveTo(size / 2, 20);
+        ctx.lineTo(size - 20, size - 30);
+        ctx.lineTo(20, size - 30);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#d6a72c";
+        ctx.font = "900 120px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("!", size / 2, size - 55);
+        ctx.fillStyle = "#1d2727";
+        ctx.font = "bold 22px monospace";
+        ctx.fillText("STRAHLUNG", size / 2, size - 8);
+      });
+      const signMaterial = track(new THREE.MeshLambertMaterial({ map: signTexture, side: THREE.DoubleSide }));
+      for (const [x, z, ry] of [[4.8, 4.8, 0.8], [-5.2, -4.5, -2.4]]) {
+        const post = new THREE.Mesh(track(new THREE.CylinderGeometry(0.05, 0.05, 1.8, 6)), rust);
+        post.position.set(x, terrainY(x, z) - baseGroundY + 0.9, z);
+        baseGroup.add(post);
+        const sign = new THREE.Mesh(track(new THREE.PlaneGeometry(0.8, 0.8)), signMaterial);
+        sign.position.set(x, terrainY(x, z) - baseGroundY + 1.7, z);
+        sign.rotation.y = ry;
+        baseGroup.add(sign);
+      }
 
       const graffitiCanvas = document.createElement("canvas");
       graffitiCanvas.width = 1024;
@@ -789,10 +1252,36 @@
       baseDish.position.set(0, 20.2, 0);
       baseDish.rotation.x = -0.95;
       baseGroup.add(baseDish);
+      // Zweite, kleinere Schuessel (modern vs. alt).
+      const smallDish = new THREE.Mesh(
+        track(new THREE.SphereGeometry(1.1, 14, 8, 0, FULL_TURN, 0, Math.PI / 2.8)),
+        track(new THREE.MeshLambertMaterial({ color: 0x8a9aa8, side: THREE.DoubleSide })),
+      );
+      smallDish.position.set(1.8, 15.8, 1.2);
+      smallDish.rotation.x = -0.6;
+      smallDish.rotation.z = 0.4;
+      baseGroup.add(smallDish);
+      const smallDishArm = new THREE.Mesh(track(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 6)), steel);
+      smallDishArm.position.set(1.8, 15.2, 1.2);
+      smallDishArm.rotation.z = 0.5;
+      baseGroup.add(smallDishArm);
       addBeamBetween([0, 18.8, 0], [0, 21.2, 1.8], 0.11, steel);
       const antenna = new THREE.Mesh(track(new THREE.CylinderGeometry(0.12, 0.16, 8, 8)), steel);
       antenna.position.y = 24;
       baseGroup.add(antenna);
+      // Zusaetzliche Dipol-Antennen.
+      for (const [ax, az, ah] of [[1.2, -1.2, 5], [-1.0, 1.4, 4]]) {
+        const dipol = new THREE.Mesh(track(new THREE.CylinderGeometry(0.04, 0.04, ah, 5)), steel);
+        dipol.position.set(ax, 19.5 + ah / 2, az);
+        baseGroup.add(dipol);
+        for (let e = 0; e < 3; e += 1) {
+          const element = new THREE.Mesh(track(new THREE.CylinderGeometry(0.02, 0.02, 1.2 - e * 0.25, 4)), copper);
+          element.position.set(ax, 20.5 + e * 1.1, az);
+          element.rotation.z = Math.PI / 2;
+          element.rotation.y = e * 0.5;
+          baseGroup.add(element);
+        }
+      }
       beaconMaterial = track(new THREE.MeshBasicMaterial({ color: 0xff4433 }));
       for (const [y, width] of [[22.5, 5.5], [24.5, 4], [26.2, 2.8]]) {
         const bar = new THREE.Mesh(track(new THREE.BoxGeometry(width, 0.12, 0.12)), steel);
@@ -807,10 +1296,26 @@
       const beacon = new THREE.Mesh(track(new THREE.SphereGeometry(0.55, 12, 8)), beaconMaterial);
       beacon.position.y = 28.2;
       baseGroup.add(beacon);
+      const beaconCage = new THREE.Mesh(track(new THREE.SphereGeometry(0.7, 8, 6)), track(new THREE.MeshLambertMaterial({ color: 0x1d2727, wireframe: true })));
+      beaconCage.position.y = 28.2;
+      baseGroup.add(beaconCage);
       const sweepMaterial = track(new THREE.MeshBasicMaterial({ color: 0xc5f277, transparent: true, opacity: 0.55 }));
       radarSweep = new THREE.Mesh(track(new THREE.BoxGeometry(0.15, 0.15, 11)), sweepMaterial);
       radarSweep.position.y = 19.5;
       baseGroup.add(radarSweep);
+      // LED-Streifen an den Plattformen (modern).
+      const ledMaterial = track(new THREE.MeshBasicMaterial({ color: 0x55d9ff }));
+      for (const [size, y] of [[5.9, 5.08], [4.7, 10.08], [3.5, 15.08]]) {
+        for (const side of [-1, 1]) {
+          const led = new THREE.Mesh(track(new THREE.BoxGeometry(size - 0.4, 0.04, 0.04)), ledMaterial);
+          led.position.set(0, y + 0.18, side * (size / 2 - 0.1));
+          baseGroup.add(led);
+          const ledB = new THREE.Mesh(track(new THREE.BoxGeometry(size - 0.4, 0.04, 0.04)), ledMaterial);
+          ledB.position.set(side * (size / 2 - 0.1), y + 0.18, 0);
+          ledB.rotation.y = Math.PI / 2;
+          baseGroup.add(ledB);
+        }
+      }
       const beamMaterial = track(new THREE.MeshBasicMaterial({
         color: 0xc5f277, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
       }));
@@ -1089,10 +1594,22 @@
       repairMarker.scale.set(6, 3, 1);
       repairMarker.renderOrder = 10;
       repairMarker.visible = false;
+      const loadingCanvas = document.createElement("canvas");
+      loadingCanvas.width = 256;
+      loadingCanvas.height = 128;
+      const loadingContext = loadingCanvas.getContext("2d");
+      const loadingTexture = track(new THREE.CanvasTexture(loadingCanvas));
+      const loadingMarker = new THREE.Sprite(track(new THREE.SpriteMaterial({
+        map: loadingTexture, transparent: true, depthTest: false, depthWrite: false,
+      })));
+      loadingMarker.scale.set(6, 3, 1);
+      loadingMarker.renderOrder = 11;
+      loadingMarker.visible = false;
       const visual = {
         group, bodyGroup, sensorMaterial, smoke, dataParticles, wreck, fire, fireMaterial,
         drone: droneGroup, droneLightMaterial, beamMaterial, tailMaterial,
         repairMarker, repairContext, repairTexture, repairSeconds: null,
+        loadingMarker, loadingContext, loadingTexture, loadingSignature: null,
         wheels, wheelSpin: 0, lastX: undefined, lastZ: undefined, renderX: undefined, renderZ: undefined,
         smokeClock: 0, dataClock: 0, lastStatus: car.status, pitch: 0, roll: 0,
       };
@@ -1101,6 +1618,7 @@
       if (!options || !options.detached) {
         scene.add(droneGroup);
         scene.add(repairMarker);
+        scene.add(loadingMarker);
         scene.add(group);
         carVisuals.set(car.id, visual);
       }
@@ -1471,7 +1989,7 @@
     }
 
     function buildRock(group, obstacle) {
-      const stone = track(new THREE.MeshLambertMaterial({ color: 0x6b6f66, flatShading: true }));
+      const stone = track(new THREE.MeshLambertMaterial({ color: 0x6b6f66 }));
       const rock = new THREE.Mesh(track(new THREE.IcosahedronGeometry(obstacle.r * 0.9, 0)), stone);
       rock.position.y = obstacle.r * 0.32;
       rock.rotation.set(random() * 3, random() * 3, random() * 3);
@@ -1487,8 +2005,8 @@
     }
 
     function buildHill(group, obstacle) {
-      const sand = track(new THREE.MeshLambertMaterial({ color: 0x8a7a4f, flatShading: true }));
-      const stone = track(new THREE.MeshLambertMaterial({ color: 0x6b6f66, flatShading: true }));
+      const sand = track(new THREE.MeshLambertMaterial({ color: 0x8a7a4f }));
+      const stone = track(new THREE.MeshLambertMaterial({ color: 0x6b6f66 }));
       // Flacher, halb eingegrabener Hügel (kein Berg, nur eine Erhebung).
       const hill = new THREE.Mesh(track(new THREE.SphereGeometry(obstacle.r, 10, 7)), sand);
       hill.scale.set(1.5, 0.5, 1.2);
@@ -1751,6 +2269,50 @@
       visual.repairTexture.needsUpdate = true;
     }
 
+    function updateLoadingMarker(visual, car, groundY) {
+      const marker = visual.loadingMarker;
+      marker.visible = Boolean(car.sampling);
+      if (!marker.visible) {
+        visual.loadingSignature = null;
+        return;
+      }
+      marker.position.set(visual.renderX, groundY + 6.5, visual.renderZ);
+      const progress = Math.min(1, Math.max(0, car.sampleProgress || 0));
+      const percent = Math.round(progress * 100);
+      const signature = `${percent}:${Math.round(car.cargo || 0)}`;
+      if (visual.loadingSignature === signature) {
+        return;
+      }
+      visual.loadingSignature = signature;
+      const ctx = visual.loadingContext;
+      ctx.clearRect(0, 0, 256, 128);
+      ctx.fillStyle = "rgba(10, 15, 12, 0.94)";
+      ctx.fillRect(4, 4, 248, 120);
+      ctx.strokeStyle = "#c5f277";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(4, 4, 248, 120);
+      ctx.strokeStyle = "rgba(197, 242, 119, 0.2)";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(43, 57, 25, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "#c5f277";
+      ctx.beginPath();
+      ctx.arc(43, 57, 25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+      ctx.stroke();
+      ctx.fillStyle = "#e8dcc8";
+      ctx.textAlign = "left";
+      ctx.font = "bold 36px monospace";
+      ctx.fillText(`${percent}%`, 82, 62);
+      ctx.fillStyle = "#c5f277";
+      ctx.font = "bold 17px sans-serif";
+      ctx.fillText("DATEN-LOAD", 82, 90);
+      ctx.fillStyle = "#e8dcc8";
+      ctx.font = "16px monospace";
+      ctx.fillText(`${Math.round(car.cargo || 0)}/${car.cargoCap || 100}`, 18, 110);
+      visual.loadingTexture.needsUpdate = true;
+    }
+
     function updateCarVisual(car, dt) {
       const visual = carVisuals.get(car.id);
       if (!visual) {
@@ -1772,6 +2334,7 @@
       const groundY = terrainY(visual.renderX, visual.renderZ);
       visual.group.position.set(visual.renderX, groundY, visual.renderZ);
       updateRepairMarker(visual, car, groundY);
+      updateLoadingMarker(visual, car, groundY);
       if (destroyed) {
         visual.drone.visible = false;
         visual.fireMaterial.opacity = 0.5 + 0.4 * Math.sin(elapsed * 12 + car.x);
@@ -2144,6 +2707,12 @@
       if (baseDish) {
         baseDish.rotation.y += delta * 0.35;
       }
+      for (const gear of baseGears) {
+        gear.group.rotation.z = elapsed * gear.speed;
+      }
+      for (const gauge of baseGaugeNeedles) {
+        gauge.mesh.rotation.z = Math.sin(elapsed * gauge.speed + gauge.phase) * 1.1;
+      }
 
       // Drohnen kreisen auf eigenen, geneigten Bahnen: ein sanftes Auf und Ab
       // pro Umrundung (Bahnneigung) statt Bobbing und Taumeln.
@@ -2213,6 +2782,7 @@
         enabled: true,
         cars: carVisuals.size,
         repairMarkers: [...carVisuals.values()].filter((visual) => visual.repairMarker.visible).length,
+        loadingMarkers: [...carVisuals.values()].filter((visual) => visual.loadingMarker.visible).length,
         satellites: satellites.length,
         weather: weather.current,
         camera: { x: Math.round(camera.position.x), y: Math.round(camera.position.y), z: Math.round(camera.position.z) },
