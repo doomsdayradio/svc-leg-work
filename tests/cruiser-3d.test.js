@@ -19,6 +19,12 @@ test("createCruiser3D liefert ohne Container oder Snapshot-Getter einen Stub", (
   assert.equal(Cruiser3D.createCruiser3D({ container: {} }).enabled, false);
 });
 
+test("Lambert-Materialien verwenden keine nicht unterstützten flatShading-Optionen", () => {
+  const fs = require("node:fs");
+  const source = fs.readFileSync(require.resolve("../cruiser-3d.js"), "utf8");
+  assert.doesNotMatch(source, /new THREE\.MeshLambertMaterial\(\{[^}]*flatShading/);
+});
+
 test("WEATHER_VISUALS deckt alle Wettertypes ab", () => {
   const CruiserGame = require("../cruiser.js");
   for (const weather of CruiserGame.WEATHER_TYPES) {
